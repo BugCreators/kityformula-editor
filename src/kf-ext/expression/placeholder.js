@@ -2,75 +2,54 @@
  * 占位符表达式， 扩展KF自有的Empty表达式
  */
 
+import kf from '../../kf.js';
+import PlaceholderOperator from '../operator/placeholder.js';
 
-define( function ( require, exports, module ) {
+// The Kity parser invokes expression constructors with Function.prototype.apply.
+export default function PlaceholderExpression() {
+  kf.CompoundExpression.call(this);
+  this.setFlag('Placeholder');
+  this.label = null;
+  this.box.setAttr('data-type', null);
+  this.setOperator(new PlaceholderOperator());
+  this.__KityClassName = 'PlaceholderExpression';
+}
 
-    var kity = require( "kity" ) ,
+Object.setPrototypeOf(PlaceholderExpression.prototype, kf.CompoundExpression.prototype);
 
-        kf = require( "kf" ),
+Object.assign(PlaceholderExpression.prototype, {
+  setLabel(label) {
+    this.label = label;
+  },
 
-        PlaceholderOperator = require( "kf-ext/operator/placeholder" );
+  getLabel() {
+    return this.label;
+  },
 
-    return kity.createClass( 'PlaceholderExpression', {
+  // 重载占位符的setAttr， 以处理根占位符节点
+  setAttr(key, val) {
+    if (key === 'label') {
+      this.setLabel(val);
+    } else {
+      if (key.label) {
+        this.setLabel(key.label);
+        // 删除label
+        delete key.label;
+      }
+      // 继续设置其他属性
+      kf.CompoundExpression.prototype.setAttr.call(this, key, val);
+    }
+  },
 
-        base: kf.CompoundExpression,
+  select() {
+    this.getOperator().select();
+  },
 
-        constructor: function () {
+  selectAll() {
+    this.getOperator().selectAll();
+  },
 
-            this.callBase();
-
-            this.setFlag( "Placeholder" );
-
-            this.label = null;
-
-            this.box.setAttr( "data-type", null );
-            this.setOperator( new PlaceholderOperator() );
-
-        },
-
-        setLabel: function ( label ) {
-            this.label = label;
-        },
-
-        getLabel: function () {
-            return this.label;
-        },
-
-        // 重载占位符的setAttr， 以处理根占位符节点
-        setAttr: function ( key, val ) {
-
-            if ( key === "label" ) {
-                this.setLabel( val );
-            } else {
-
-                if ( key.label ) {
-                    this.setLabel( key.label );
-                    // 删除label
-                    delete key.label;
-                }
-                // 继续设置其他属性
-                this.callBase( key, val );
-
-            }
-
-        },
-
-        select: function () {
-
-            this.getOperator().select();
-
-        },
-
-        selectAll: function () {
-
-            this.getOperator().selectAll();
-
-        },
-
-        unselect: function () {
-            this.getOperator().unselect();
-        }
-
-    } );
-
-} );
+  unselect() {
+    this.getOperator().unselect();
+  },
+});

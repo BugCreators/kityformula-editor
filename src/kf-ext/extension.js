@@ -2,66 +2,51 @@
  * 公式扩展接口
  */
 
-define( function ( require ) {
+import kf from '../kf.js';
+import extensionConfig from './def.js';
+import PlaceholderExpression from './expression/placeholder.js';
 
-    var kf = require( "kf" ),
-        SELECT_COLOR = require( "kf-ext/def" ).selectColor,
-        ALL_SELECT_COLOR = require( "kf-ext/def" ).allSelectColor;
+var SELECT_COLOR = extensionConfig.selectColor,
+  ALL_SELECT_COLOR = extensionConfig.allSelectColor;
 
-    function ext ( parser ) {
+function ext(parser) {
+  kf.PlaceholderExpression = PlaceholderExpression;
 
-        kf.PlaceholderExpression = require( "kf-ext/expression/placeholder" );
+  kf.Expression.prototype.select = function () {
+    this.box.fill(SELECT_COLOR);
+  };
 
-        kf.Expression.prototype.select = function () {
+  kf.Expression.prototype.selectAll = function () {
+    this.box.fill(ALL_SELECT_COLOR);
+  };
 
-            this.box.fill( SELECT_COLOR );
+  kf.Expression.prototype.unselect = function () {
+    this.box.fill('transparent');
+  };
 
-        };
+  // 扩展解析和逆解析
+  parser.getKFParser().expand({
+    parse: {
+      placeholder: {
+        name: 'placeholder',
+        handler: function (info) {
+          delete info.handler;
+          info.operand = [];
 
-        kf.Expression.prototype.selectAll = function () {
-            this.box.fill( ALL_SELECT_COLOR );
-        };
+          return info;
+        },
+        sign: false,
+      },
+    },
 
-        kf.Expression.prototype.unselect = function () {
+    reverse: {
+      placeholder: function () {
+        return '\\placeholder ';
+      },
+    },
+  });
+}
 
-            this.box.fill( "transparent" );
-
-        };
-
-        // 扩展解析和逆解析
-        parser.getKFParser().expand( {
-
-            parse: {
-                "placeholder": {
-                    name: "placeholder",
-                    handler: function ( info ) {
-
-                        delete info.handler;
-                        info.operand = [];
-
-                        return info;
-
-                    },
-                    sign: false
-                }
-            },
-
-            reverse: {
-
-                "placeholder": function () {
-
-                    return "\\placeholder ";
-
-                }
-
-            }
-
-        } );
-
-    }
-
-    return {
-        ext: ext
-    };
-
-} );
+export default {
+  ext: ext,
+};

@@ -2,50 +2,37 @@
  * 分割符
  */
 
-define( function ( require ) {
+import kity from '../../kity.js';
+import $$ from './ui-utils.js';
 
-    var kity = require( "kity" ),
+var PREFIX = 'kf-editor-ui-',
+  Delimiter = kity.createClass('Delimiter', {
+    constructor: function (doc) {
+      this.doc = doc;
+      this.element = this.createDilimiter();
+    },
 
-        PREFIX = "kf-editor-ui-",
+    setToolbar: function () {
+      // do nothing
+    },
 
-        // UiUitls
-        $$ = require( "ui/ui-impl/ui-utils" ),
+    createDilimiter: function () {
+      var dilimiterNode = $$.ele(this.doc, 'div', {
+        className: PREFIX + 'delimiter',
+      });
 
-        Delimiter = kity.createClass( "Delimiter", {
+      dilimiterNode.appendChild(
+        $$.ele(this.doc, 'div', {
+          className: PREFIX + 'delimiter-line',
+        }),
+      );
 
-            constructor: function ( doc ) {
+      return dilimiterNode;
+    },
 
-                this.doc = doc;
-                this.element = this.createDilimiter();
+    attachTo: function (container) {
+      container.appendChild(this.element);
+    },
+  });
 
-            },
-
-            setToolbar: function ( toolbar ) {
-            // do nothing
-            },
-
-            createDilimiter: function () {
-
-                var dilimiterNode = $$.ele( this.doc, "div", {
-                    className: PREFIX + "delimiter"
-                } );
-
-                dilimiterNode.appendChild( $$.ele( this.doc, "div", {
-                    className: PREFIX + "delimiter-line"
-                } ) );
-
-                return dilimiterNode;
-
-            },
-
-            attachTo: function ( container ) {
-
-                container.appendChild( this.element );
-
-            }
-
-        });
-
-    return Delimiter;
-
-} );
+export default Delimiter;

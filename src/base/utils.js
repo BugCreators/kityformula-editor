@@ -2,13 +2,11 @@
  * 基础工具包
  */
 
-define( function ( require ) {
+import commonUtils from './common.js';
+import eventUtils from './event/event.js';
 
-    var Utils = {},
-        commonUtils = require( "base/common" );
+var Utils = {};
 
-    commonUtils.extend( Utils, commonUtils, require( "base/event/event" ) );
+commonUtils.extend(Utils, commonUtils, eventUtils);
 
-    return Utils;
-
-} );
+export default Utils;

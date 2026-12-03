@@ -2,112 +2,92 @@
  * 占位符操作符
  */
 
-define( function ( require, exports, modules ) {
+import kity from '../../kity.js';
+import sysconf from '../../sysconf.js';
+import extensionConfig from '../def.js';
+import kf from '../../kf.js';
 
-    var kity = require( "kity" ),
-        FILL_COLOR = require( "sysconf" ).rootPlaceholder.color,
-        SELECT_COLOR = require( "kf-ext/def" ).selectColor,
-        ALL_SELECT_COLOR = require( "kf-ext/def" ).allSelectColor;
+var FILL_COLOR = sysconf.rootPlaceholder.color,
+  SELECT_COLOR = extensionConfig.selectColor,
+  ALL_SELECT_COLOR = extensionConfig.allSelectColor;
 
-    return kity.createClass( 'PlaceholderOperator', {
+export default class PlaceholderOperator extends kf.Operator {
+  constructor() {
+    super('Placeholder');
+    this.__KityClassName = 'PlaceholderOperator';
+    this.opShape = null;
+  }
 
-        base: require( "kf" ).Operator,
+  applyOperand() {
+    this.opShape = generateOpShape(this, this.parentExpression.getLabel());
+    this.parentExpression.expand(20, 20);
+    this.parentExpression.translateElement(10, 10);
+  }
 
-        constructor: function () {
+  select() {
+    this.opShape.fill(SELECT_COLOR);
+  }
 
-            this.opShape = null;
-            this.callBase( "Placeholder" );
+  selectAll() {
+    this.opShape.fill(ALL_SELECT_COLOR);
+  }
 
-        },
+  unselect() {
+    this.opShape.fill('transparent');
+  }
+}
 
-        applyOperand: function () {
+function generateOpShape(operator, label) {
+  if (label !== null) {
+    return createRootPlaceholder(operator, label);
+  } else {
+    return createCommonShape(operator);
+  }
+}
 
-            this.opShape = generateOpShape( this, this.parentExpression.getLabel() );
-            this.parentExpression.expand( 20, 20 );
-            this.parentExpression.translateElement( 10, 10 );
+// 创建通用图形
+function createCommonShape(operator) {
+  var w = 35,
+    h = 50,
+    shape = null;
 
-        },
+  shape = new kity.Rect(w, h, 0, 0).stroke('black').fill('transparent');
+  shape.setAttr('stroke-dasharray', '5, 5');
 
-        select: function () {
+  operator.addOperatorShape(shape);
 
-            this.opShape.fill( SELECT_COLOR );
+  return shape;
+}
 
-        },
+// 创建根占位符图形
+function createRootPlaceholder(operator, label) {
+  var textShape = new kity.Text(label).fill(FILL_COLOR),
+    shapeGroup = new kity.Group(),
+    padding = 20,
+    radius = 7,
+    borderBoxShape = new kity.Rect(0, 0, 0, 0, radius).stroke(FILL_COLOR).fill('transparent'),
+    textBox = null;
 
-        selectAll: function () {
+  textShape.setFontSize(40);
+  shapeGroup.addShape(borderBoxShape);
+  shapeGroup.addShape(textShape);
+  operator.addOperatorShape(shapeGroup);
 
-            this.opShape.fill( ALL_SELECT_COLOR );
+  textBox = textShape.getFixRenderBox();
 
-        },
+  // 宽度要加上padding
+  borderBoxShape.stroke(FILL_COLOR).fill('transparent');
+  borderBoxShape.setSize(textBox.width + padding * 2, textBox.height + padding * 2);
+  borderBoxShape.setRadius(radius);
+  borderBoxShape.setAttr('stroke-dasharray', '5, 5');
 
-        unselect: function () {
+  textShape.setAttr({
+    dx: 0 - textBox.x,
+    dy: 0 - textBox.y,
+  });
 
-            this.opShape.fill( "transparent" );
+  textShape.translate(padding, padding);
 
-        }
-
-    } );
-
-    function generateOpShape ( operator, label ) {
-
-        if ( label !== null ) {
-            return createRootPlaceholder( operator, label );
-        } else {
-            return createCommonShape( operator );
-        }
-
-
-    }
-
-    // 创建通用图形
-    function createCommonShape ( operator ) {
-
-        var w = 35,
-            h = 50,
-            shape = null;
-
-        shape =  new kity.Rect( w, h, 0, 0 ).stroke( "black" ).fill( "transparent" );
-        shape.setAttr( "stroke-dasharray", "5, 5" );
-
-        operator.addOperatorShape( shape );
-
-        return shape;
-
-    }
-
-    // 创建根占位符图形
-    function createRootPlaceholder ( operator, label ) {
-
-        var textShape = new kity.Text( label ).fill( FILL_COLOR ),
-            shapeGroup = new kity.Group(),
-            padding = 20,
-            radius = 7,
-            borderBoxShape = new kity.Rect( 0, 0, 0, 0, radius ).stroke( FILL_COLOR ).fill( "transparent" ),
-            textBox = null;
-
-        textShape.setFontSize( 40 );
-        shapeGroup.addShape( borderBoxShape );
-        shapeGroup.addShape( textShape );
-        operator.addOperatorShape( shapeGroup );
-
-        textBox = textShape.getFixRenderBox();
-
-        // 宽度要加上padding
-        borderBoxShape.stroke( FILL_COLOR ).fill( "transparent" );
-        borderBoxShape.setSize( textBox.width + padding * 2, textBox.height + padding * 2 );
-        borderBoxShape.setRadius( radius );
-        borderBoxShape.setAttr( "stroke-dasharray", "5, 5" );
-
-        textShape.setAttr( {
-            dx: 0-textBox.x,
-            dy: 0-textBox.y
-        } );
-
-        textShape.translate( padding, padding );
-
-        // 对于根占位符， 返回的不是组， 而是组容器内部的虚线框。 以方便选中变色
-        return borderBoxShape;
-
-    }
-
-} );
+  // 对于根占位符， 返回的不是组， 而是组容器内部的虚线框。 以方便选中变色
+  return borderBoxShape;
+}

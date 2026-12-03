@@ -2,205 +2,163 @@
  * 工具条组件
  */
 
-define( function ( require ) {
+import kity from '../../kity.js';
+import UiImpl from '../ui-impl/ui.js';
+import $$ from '../ui-impl/ui-utils.js';
+import UI_ELE_TYPE from '../ui-impl/def/ele-type.js';
 
-    var kity = require( "kity" ),
+var Tollbar = kity.createClass('Tollbar', {
+  constructor: function (uiComponent, kfEditor, elementList) {
+    this.kfEditor = kfEditor;
+    this.uiComponent = uiComponent;
 
-        UiImpl = require( "ui/ui-impl/ui" ),
+    // 工具栏元素定义列表
+    this.elementList = elementList;
 
-        $$ = require( "ui/ui-impl/ui-utils" ),
+    this.elements = [];
 
-        UI_ELE_TYPE = require( "ui/ui-impl/def/ele-type" ),
+    this.initToolbarElements();
 
-        Tollbar = kity.createClass( "Tollbar", {
+    this.initServices();
 
-            constructor: function ( uiComponent, kfEditor, elementList ) {
+    this.initEvent();
+  },
 
-                this.kfEditor = kfEditor;
-                this.uiComponent = uiComponent;
+  initServices: function () {
+    this.kfEditor.registerService('ui.toolbar.disable', this, {
+      disableToolbar: this.disableToolbar,
+    });
 
-                // 工具栏元素定义列表
-                this.elementList = elementList;
+    this.kfEditor.registerService('ui.toolbar.enable', this, {
+      enableToolbar: this.enableToolbar,
+    });
 
-                this.elements = [];
+    this.kfEditor.registerService('ui.toolbar.close', this, {
+      closeToolbar: this.closeToolbar,
+    });
 
-                this.initToolbarElements();
-
-                this.initServices();
-
-                this.initEvent();
-
-            },
-
-            initServices: function () {
-
-                this.kfEditor.registerService( "ui.toolbar.disable", this, {
-                    disableToolbar: this.disableToolbar
-                } );
-
-                this.kfEditor.registerService( "ui.toolbar.enable", this, {
-                    enableToolbar: this.enableToolbar
-                } );
-
-                this.kfEditor.registerService( "ui.toolbar.close", this, {
-                    closeToolbar: this.closeToolbar
-                } );
-
-                this.kfEditor.registerService( "ui.toolbar.append", this, {
-                    appendElement: function (elementList) {
-                        if (!kity.Utils.isArray(elementList)) {
-                            elementList = [elementList]
-                        };
-
-                        this.createToolbarElements(elementList);
-
-                    }
-                } );
-            },
-
-            initEvent: function () {
-
-                var _self = this;
-
-                $$.on( this.uiComponent.toolbarContainer, "mousedown", function ( e ) {
-                    e.preventDefault();
-                } );
-
-                $$.on( this.uiComponent.toolbarContainer, "mousewheel", function ( e ) {
-                    e.preventDefault();
-                } );
-
-                // 通知所有组件关闭
-                $$.on( this.kfEditor.getContainer(), "mousedown", function () {
-                    _self.notify( "closeAll" );
-                } );
-
-                // 订阅数据选择主题
-                $$.subscribe( "data.select", function ( data ) {
-
-                    _self.insertSource( data );
-
-                } );
-
-            },
-
-            insertSource: function ( val ) {
-
-                this.kfEditor.requestService( "control.insert.string", val );
-
-            },
-
-            disableToolbar: function () {
-
-                kity.Utils.each( this.elements, function ( ele ) {
-                    ele.disable && ele.disable();
-                } );
-
-            },
-
-            enableToolbar: function () {
-
-                kity.Utils.each( this.elements, function ( ele ) {
-                    ele.enable && ele.enable();
-                } );
-
-            },
-
-            getContainer: function () {
-                return this.kfEditor.requestService( "ui.get.canvas.container" );
-            },
-
-            closeToolbar: function () {
-                this.closeElement();
-            },
-
-            // 接受到关闭通知
-            notify: function ( type ) {
-
-                switch ( type ) {
-
-                    // 关闭所有组件
-                    case "closeAll":
-                    // 关闭其他组件
-                    case "closeOther":
-                        this.closeElement( arguments[ 1 ] );
-                        return;
-
-                }
-
-            },
-
-            closeElement: function ( exception ) {
-
-                kity.Utils.each( this.elements, function ( ele ) {
-
-                    if ( ele != exception ) {
-                        ele.hide && ele.hide();
-                    }
-
-                } );
-
-            },
-
-            initToolbarElements: function () {
-
-                this.createToolbarElements(this.elementList);
-
-            },
-
-            createToolbarElements: function (elementList) {
-                var elements = this.elements,
-                    doc = this.uiComponent.toolbarContainer.ownerDocument,
-                    _self = this;
-                
-                kity.Utils.each(elementList, function (eleInfo, i) {
-                    var ele = createElement(eleInfo.type, doc, eleInfo.options);
-                    elements.push(ele);
-                    _self.appendElement(ele);
-                })
-            },
-
-            appendElement: function ( uiElement ) {
-
-                uiElement.setToolbar( this );
-                uiElement.attachTo( this.uiComponent.toolbarContainer );
-
-            }
-
-        } );
-
-    function createElement ( type, doc, options ) {
-
-        switch ( type ) {
-
-            case UI_ELE_TYPE.DRAPDOWN_BOX:
-                return createDrapdownBox( doc, options );
-
-            case UI_ELE_TYPE.DELIMITER:
-                return createDelimiter( doc );
-
-            case UI_ELE_TYPE.AREA:
-                return createArea( doc, options );
-
-
+    this.kfEditor.registerService('ui.toolbar.append', this, {
+      appendElement: function (elementList) {
+        if (!kity.Utils.isArray(elementList)) {
+          elementList = [elementList];
         }
 
+        this.createToolbarElements(elementList);
+      },
+    });
+  },
+
+  initEvent: function () {
+    var _self = this;
+
+    $$.on(this.uiComponent.toolbarContainer, 'mousedown', function (e) {
+      e.preventDefault();
+    });
+
+    $$.on(this.uiComponent.toolbarContainer, 'wheel', function (e) {
+      e.preventDefault();
+    });
+
+    // 通知所有组件关闭
+    $$.on(this.kfEditor.getContainer(), 'mousedown', function () {
+      _self.notify('closeAll');
+    });
+
+    // 订阅数据选择主题
+    $$.subscribe('data.select', function (data) {
+      _self.insertSource(data);
+    });
+  },
+
+  insertSource: function (val) {
+    this.kfEditor.requestService('control.insert.string', val);
+  },
+
+  disableToolbar: function () {
+    kity.Utils.each(this.elements, function (ele) {
+      ele.disable && ele.disable();
+    });
+  },
+
+  enableToolbar: function () {
+    kity.Utils.each(this.elements, function (ele) {
+      ele.enable && ele.enable();
+    });
+  },
+
+  getContainer: function () {
+    return this.kfEditor.requestService('ui.get.canvas.container');
+  },
+
+  closeToolbar: function () {
+    this.closeElement();
+  },
+
+  // 接受到关闭通知
+  notify: function (type) {
+    switch (type) {
+      // 关闭所有组件
+      case 'closeAll':
+      // 关闭其他组件
+      case 'closeOther':
+        this.closeElement(arguments[1]);
+        return;
     }
+  },
 
-    function createDrapdownBox ( doc, options ) {
+  closeElement: function (exception) {
+    kity.Utils.each(this.elements, function (ele) {
+      if (ele != exception) {
+        ele.hide && ele.hide();
+      }
+    });
+  },
 
-        return new UiImpl.DrapdownBox( doc, options );
+  initToolbarElements: function () {
+    this.createToolbarElements(this.elementList);
+  },
 
-    }
+  createToolbarElements: function (elementList) {
+    var elements = this.elements,
+      doc = this.uiComponent.toolbarContainer.ownerDocument,
+      _self = this;
 
-    function createDelimiter ( doc ) {
-        return new UiImpl.Delimiter( doc );
-    }
+    kity.Utils.each(elementList, function (eleInfo) {
+      var ele = createElement(eleInfo.type, doc, eleInfo.options);
+      elements.push(ele);
+      _self.appendElement(ele);
+    });
+  },
 
-    function createArea ( doc, options ) {
-        return new UiImpl.Area( doc, options );
-    }
+  appendElement: function (uiElement) {
+    uiElement.setToolbar(this);
+    uiElement.attachTo(this.uiComponent.toolbarContainer);
+  },
+});
 
-    return Tollbar;
+function createElement(type, doc, options) {
+  switch (type) {
+    case UI_ELE_TYPE.DRAPDOWN_BOX:
+      return createDrapdownBox(doc, options);
 
-} );
+    case UI_ELE_TYPE.DELIMITER:
+      return createDelimiter(doc);
+
+    case UI_ELE_TYPE.AREA:
+      return createArea(doc, options);
+  }
+}
+
+function createDrapdownBox(doc, options) {
+  return new UiImpl.DrapdownBox(doc, options);
+}
+
+function createDelimiter(doc) {
+  return new UiImpl.Delimiter(doc);
+}
+
+function createArea(doc, options) {
+  return new UiImpl.Area(doc, options);
+}
+
+export default Tollbar;

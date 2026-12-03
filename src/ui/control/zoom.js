@@ -2,65 +2,50 @@
  * 滚动缩放控制器
  */
 
-define( function ( require ) {
+import Utils from '../../base/utils.js';
+import kity from '../../kity.js';
 
-    var Utils = require( "base/utils" ),
-        kity = require( "kity"),
+var DEFAULT_OPTIONS = {
+    min: 1,
+    max: 2,
+  },
+  ScrollZoomController = kity.createClass('ScrollZoomController', {
+    constructor: function (parentComponent, kfEditor, target, options) {
+      this.kfEditor = kfEditor;
+      this.target = target;
 
-        DEFAULT_OPTIONS = {
-            min: 1,
-            max: 2
-        },
+      this.zoom = 1;
+      this.step = 0.05;
 
-        ScrollZoomController = kity.createClass( 'ScrollZoomController', {
+      this.options = Utils.extend({}, DEFAULT_OPTIONS, options);
 
-            constructor: function ( parentComponent, kfEditor, target, options ) {
+      this.initEvent();
+    },
 
-                this.kfEditor = kfEditor;
-                this.target = target;
+    initEvent: function () {
+      var kfEditor = this.kfEditor,
+        _self = this,
+        min = this.options.min,
+        max = this.options.max,
+        step = this.step;
 
-                this.zoom = 1;
-                this.step = 0.05;
+      Utils.addEvent(this.target, 'mousewheel', function (e) {
+        e.preventDefault();
 
-                this.options = Utils.extend( {}, DEFAULT_OPTIONS, options );
+        if (e.wheelDelta < 0) {
+          // 缩小
+          _self.zoom -= _self.zoom * step;
+        } else {
+          // 放大
+          _self.zoom += _self.zoom * step;
+        }
 
-                this.initEvent();
+        _self.zoom = Math.max(_self.zoom, min);
+        _self.zoom = Math.min(_self.zoom, max);
 
-            },
+        kfEditor.requestService('render.set.canvas.zoom', _self.zoom);
+      });
+    },
+  });
 
-            initEvent: function () {
-
-                var kfEditor = this.kfEditor,
-                    _self = this,
-                    min = this.options.min,
-                    max = this.options.max,
-                    step = this.step;
-
-                Utils.addEvent( this.target, 'mousewheel', function ( e ) {
-
-                    e.preventDefault();
-
-                    if ( e.wheelDelta  < 0 ) {
-                        // 缩小
-                        _self.zoom -= _self.zoom * step;
-                    } else {
-                        // 放大
-                        _self.zoom += _self.zoom * step;
-                    }
-
-                    _self.zoom = Math.max( _self.zoom, min );
-                    _self.zoom = Math.min( _self.zoom, max );
-
-                    kfEditor.requestService( "render.set.canvas.zoom", _self.zoom );
-
-                } );
-
-            }
-
-        } );
-
-
-    return ScrollZoomController;
-
-} );
-
+export default ScrollZoomController;

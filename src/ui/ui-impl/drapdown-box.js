@@ -2,104 +2,82 @@
  * Created by hn on 14-3-31.
  */
 
-define( function ( require ) {
+import kity from '../../kity.js';
+import $$ from './ui-utils.js';
+import Button from './button.js';
+import Box from './box.js';
 
-    var kity = require( "kity" ),
+var DrapdownBox = kity.createClass('DrapdownBox', {
+  constructor: function (doc, options) {
+    this.options = options;
+    this.toolbar = null;
+    this.doc = doc;
 
-        // UiUitls
-        $$ = require( "ui/ui-impl/ui-utils" ),
+    this.buttonElement = this.createButton();
 
-        Button = require( "ui/ui-impl/button" ),
-        Box = require( "ui/ui-impl/box" ),
+    this.element = this.buttonElement.getNode();
 
-        DrapdownBox = kity.createClass( "DrapdownBox", {
+    this.boxElement = this.createBox();
 
-            constructor: function ( doc, options ) {
+    this.buttonElement.mount(this.boxElement);
 
-                this.options = options;
-                this.toolbar = null;
-                this.doc = doc;
+    this.initEvent();
+  },
 
-                this.buttonElement = this.createButton();
+  initEvent: function () {
+    var _self = this;
 
-                this.element = this.buttonElement.getNode();
+    // 通知工具栏互斥
+    $$.on(this.element, 'mousedown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
 
-                this.boxElement = this.createBox();
+      _self.toolbar.notify('closeOther', _self);
+    });
 
-                this.buttonElement.mount( this.boxElement );
+    this.buttonElement.initEvent();
+    this.boxElement.initEvent();
 
-                this.initEvent();
+    this.boxElement.setSelectHandler(function (val) {
+      // 发布
+      $$.publish('data.select', val);
+      _self.buttonElement.hide();
+    });
+  },
 
-            },
+  disable: function () {
+    this.buttonElement.disable();
+  },
 
-            initEvent: function () {
+  enable: function () {
+    this.buttonElement.enable();
+  },
 
-                var _self = this;
+  setToolbar: function (toolbar) {
+    this.toolbar = toolbar;
+    this.buttonElement.setToolbar(toolbar);
+    this.boxElement.setToolbar(toolbar);
+  },
 
-                // 通知工具栏互斥
-                $$.on( this.element, "mousedown", function ( e ) {
+  createButton: function () {
+    return new Button(this.doc, this.options.button);
+  },
 
-                    e.preventDefault();
-                    e.stopPropagation();
+  show: function () {
+    this.buttonElement.show();
+  },
 
-                    _self.toolbar.notify( "closeOther", _self );
+  hide: function () {
+    this.buttonElement.hide();
+  },
 
-                } );
+  createBox: function () {
+    return new Box(this.doc, this.options.box);
+  },
 
+  attachTo: function (container) {
+    container.appendChild(this.element);
+  },
+});
 
-                this.buttonElement.initEvent();
-                this.boxElement.initEvent();
-
-                this.boxElement.setSelectHandler( function ( val ) {
-                    // 发布
-                    $$.publish( "data.select", val );
-                    _self.buttonElement.hide();
-                } );
-
-            },
-
-            disable: function () {
-                this.buttonElement.disable();
-            },
-
-            enable: function () {
-                this.buttonElement.enable();
-            },
-
-            setToolbar: function ( toolbar ) {
-                this.toolbar = toolbar;
-                this.buttonElement.setToolbar( toolbar );
-                this.boxElement.setToolbar( toolbar );
-            },
-
-            createButton: function () {
-
-                return new Button( this.doc, this.options.button );
-
-            },
-
-            show: function () {
-                this.buttonElement.show();
-            },
-
-            hide: function () {
-                this.buttonElement.hide();
-            },
-
-            createBox: function () {
-
-                return new Box( this.doc, this.options.box );
-
-            },
-
-            attachTo: function ( container ) {
-
-                container.appendChild( this.element );
-
-            }
-
-        });
-
-    return DrapdownBox;
-
-} );
+export default DrapdownBox;

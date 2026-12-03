@@ -2,144 +2,118 @@
  * Created by hn on 14-4-1.
  */
 
-define( function ( require ) {
+import kity from '../../kity.js';
 
-    var $ = require( "jquery" ),
-        kity = require( "kity" ),
-        TOPIC_POOL = {};
+var TOPIC_POOL = {};
 
-    var Utils = {
+var Utils = {
+  ele: function (doc, name, options) {
+    var node = null;
 
-        ele: function ( doc, name, options ) {
-
-            var node = null;
-
-            if ( name === "text" ) {
-                return doc.createTextNode( options );
-            }
-
-            node =  doc.createElement( name );
-            options.className && ( node.className = options.className );
-
-            if ( options.content ) {
-                node.innerHTML = options.content;
-            }
-            return node;
-        },
-
-        getRectBox: function ( node ) {
-            return node.getBoundingClientRect();
-        },
-
-        on: function ( target, type, fn ) {
-            $( target ).on( type, fn );
-            return this;
-        },
-
-        delegate: function ( target, selector, type, fn ) {
-
-            $( target ).delegate( selector, type, fn );
-            return this;
-
-        },
-
-        publish: function ( topic, args ) {
-
-            var callbackList = TOPIC_POOL[ topic ];
-
-            if ( !callbackList ) {
-                return;
-            }
-
-            args = [].slice.call( arguments, 1 );
-
-            kity.Utils.each( callbackList, function ( callback ) {
-
-                callback.apply( null, args );
-
-            } );
-
-        },
-
-        subscribe: function ( topic, callback ) {
-
-            if ( !TOPIC_POOL[ topic ] ) {
-
-                TOPIC_POOL[ topic ] = [];
-
-            }
-
-            TOPIC_POOL[ topic ].push( callback );
-
-        },
-
-        getClassList: function ( node ) {
-
-            return node.classList || new ClassList( node );
-
-        }
-
-    };
-
-
-    //注意： 仅保证兼容IE9以上
-    function ClassList ( node ) {
-
-        this.node = node;
-        this.classes = node.className.replace( /^\s+|\s+$/g, '' ).split( /\s+/ );
-
+    if (name === 'text') {
+      return doc.createTextNode(options);
     }
 
-    ClassList.prototype = {
+    node = doc.createElement(name);
+    options.className && (node.className = options.className);
 
-        constructor: ClassList,
+    if (options.content) {
+      node.innerHTML = options.content;
+    }
+    return node;
+  },
 
-        contains: function ( className ) {
+  getRectBox: function (node) {
+    return node.getBoundingClientRect();
+  },
 
-            return this.classes.indexOf( className ) !== -1;
+  on: function (target, type, fn) {
+    target.addEventListener(type, fn);
+    return this;
+  },
 
-        },
+  delegate: function (target, selector, type, fn) {
+    target.addEventListener(type, function (event) {
+      const element =
+        event.target.nodeType === Node.ELEMENT_NODE ? event.target : event.target.parentElement;
+      const match = element?.closest(selector);
+      if (match && match !== target && target.contains(match)) {
+        fn.call(match, event);
+      }
+    });
+    return this;
+  },
 
-        add: function ( className ) {
+  publish: function (topic, args) {
+    var callbackList = TOPIC_POOL[topic];
 
-            if ( this.classes.indexOf( className ) == -1 ) {
-                this.classes.push( className );
-            }
+    if (!callbackList) {
+      return;
+    }
 
-            this._update();
+    args = [].slice.call(arguments, 1);
 
-            return this;
+    kity.Utils.each(callbackList, function (callback) {
+      callback.apply(null, args);
+    });
+  },
 
-        },
+  subscribe: function (topic, callback) {
+    if (!TOPIC_POOL[topic]) {
+      TOPIC_POOL[topic] = [];
+    }
 
-        remove: function ( className ) {
+    TOPIC_POOL[topic].push(callback);
+  },
 
-            var index = this.classes.indexOf( className );
+  getClassList: function (node) {
+    return node.classList || new ClassList(node);
+  },
+};
 
-            if ( index !== -1 ) {
-                this.classes.splice( index, 1 );
-                this._update();
-            }
+//注意： 仅保证兼容IE9以上
+function ClassList(node) {
+  this.node = node;
+  this.classes = node.className.replace(/^\s+|\s+$/g, '').split(/\s+/);
+}
 
-            return this;
-        },
+ClassList.prototype = {
+  constructor: ClassList,
 
-        toggle: function ( className ) {
+  contains: function (className) {
+    return this.classes.indexOf(className) !== -1;
+  },
 
-            var method = this.contains( className ) ? 'remove' : 'add';
+  add: function (className) {
+    if (this.classes.indexOf(className) == -1) {
+      this.classes.push(className);
+    }
 
-            return this[ method ]( className );
+    this._update();
 
-        },
+    return this;
+  },
 
-        _update: function () {
+  remove: function (className) {
+    var index = this.classes.indexOf(className);
 
-            this.node.className = this.classes.join( " " );
+    if (index !== -1) {
+      this.classes.splice(index, 1);
+      this._update();
+    }
 
-        }
+    return this;
+  },
 
-    };
+  toggle: function (className) {
+    var method = this.contains(className) ? 'remove' : 'add';
 
-    return Utils;
+    return this[method](className);
+  },
 
-} );
+  _update: function () {
+    this.node.className = this.classes.join(' ');
+  },
+};
+
+export default Utils;

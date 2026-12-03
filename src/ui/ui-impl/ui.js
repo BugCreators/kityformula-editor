@@ -2,14 +2,12 @@
  * Created by hn on 14-3-31.
  */
 
-define( function ( require ) {
+import DrapdownBox from './drapdown-box.js';
+import Delimiter from './delimiter.js';
+import Area from './area.js';
 
-    return {
-
-        DrapdownBox: require( "ui/ui-impl/drapdown-box" ),
-        Delimiter: require( "ui/ui-impl/delimiter" ),
-        Area: require( "ui/ui-impl/area" )
-
-    };
-
-} );
+export default {
+  DrapdownBox: DrapdownBox,
+  Delimiter: Delimiter,
+  Area: Area,
+};
