@@ -39,8 +39,7 @@ var DrapdownBox = kity.createClass('DrapdownBox', {
     this.boxElement.initEvent();
 
     this.boxElement.setSelectHandler(function (val) {
-      // 发布
-      $$.publish('data.select', val);
+      _self.toolbar.insertSource(val);
       _self.buttonElement.hide();
     });
   },

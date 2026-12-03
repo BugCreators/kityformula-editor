@@ -1,5 +1,4 @@
 import { localize, resolveLocale } from '../i18n.js';
-import { appendVectorTool, registerVector } from './vector.js';
 
 const base = import.meta.env.BASE_URL;
 const locale = resolveLocale(new URLSearchParams(window.location.search).get('locale'));
@@ -18,8 +17,8 @@ async function start() {
     await loadScript(base + 'lib/' + file);
   }
 
-  const { EditorFactory } = await import('../index.js');
-  registerVector(window.kity, window.kf);
+  const { EditorFactory, registerFormula, vectorFormula } = await import('../index.js');
+  registerFormula(vectorFormula);
 
   const factory = EditorFactory.create(container, {
     locale,
@@ -29,7 +28,6 @@ async function start() {
 
   const editor = await new Promise((resolve) => factory.ready(resolve));
   editor.execCommand('render', '\\placeholder');
-  appendVectorTool(editor, locale);
   editor.execCommand('focus');
   window.kfe = editor;
   status.remove();

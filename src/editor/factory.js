@@ -5,6 +5,7 @@
 
 import kity from '../kity.js';
 import KFEditor from './editor.js';
+import { registerFormula } from '../kf-ext/register-formula.js';
 
 /* ------------------------------- 编辑器装饰对象 */
 function EditorWrapper(container, options) {
@@ -35,6 +36,7 @@ EditorWrapper.prototype.ready = function (cb) {
 };
 
 export default {
+  registerFormula,
   create: function (container, options) {
     return new EditorWrapper(container, options);
   },

@@ -48,3 +48,26 @@ factory.ready((editor) => {
 ```
 
 经典 `<script>` 接入可加载 `dist/kityformula-editor.all.js` 或 `dist/kityformula-editor.all.min.js`，并通过 `window.kf.EditorFactory` 创建实例。已有的 `window.i18n.localize()` 会在省略 `locale` 时继续用于翻译。
+
+## 扩展公式
+
+在创建编辑器前调用 `registerFormula`。ES 模块可直接导入，经典脚本可调用 `kf.EditorFactory.registerFormula`。注册的命令由同一页面的编辑器共享，工具栏入口会添加到随后初始化的编辑器。
+
+```js
+import { registerFormula } from './dist/kityformula-editor.js';
+
+registerFormula({
+  command: 'overline',
+  operandCount: 1,
+  layout([operand], { kity, expression, addShape }) {
+    addShape(new kity.Rect(Math.max(1, operand.getWidth()), 1).fill('black'));
+    operand.translate(0, 4);
+    expression.expand(0, 4);
+  },
+  toolbar: { label: '上划线' },
+});
+```
+
+上例增加了 `\overline{x}`。每个参数都是独立的可编辑组，解析和 LaTeX 序列化由注册入口处理。`toolbar` 可省略。提供 `toolbar.label` 后会自动生成含占位符的插入模板，也可用 `toolbar.template` 自定义。需要图标或图片预览时，可参考 [向量定义](src/kf-ext/vector.js)。
+
+目前适用的语法是 `\命令{参数一}{参数二}` 这类固定参数个数的前缀命令。命令名使用英文字母。可选参数和矩阵环境需要扩展解析规则。

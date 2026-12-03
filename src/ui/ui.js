@@ -10,6 +10,7 @@ import Toolbar from './toolbar/toolbar.js';
 import ScrollZoom from './control/zoom.js';
 import createToolbarElements from './toolbar-ele-list.js';
 import uiConfig from './def.js';
+import { getFormulaToolbarElements } from '../kf-ext/register-formula.js';
 
 var VIEW_STATE = uiConfig.VIEW_STATE,
   UIComponent = kity.createClass('UIComponent', {
@@ -61,7 +62,8 @@ var VIEW_STATE = uiConfig.VIEW_STATE,
     // 组件实例化
     initComponents: function () {
       // 工具栏组件
-      var elements = createToolbarElements(this.kfEditor.getOptions().locale);
+      const { locale } = this.kfEditor.getOptions();
+      const elements = [...createToolbarElements(locale), ...getFormulaToolbarElements(locale)];
       this.components.toolbar = new Toolbar(this, this.kfEditor, elements);
 
       // oxlint-disable-next-line no-constant-condition -- 缩放功能暂时停用。

@@ -2,10 +2,6 @@
  * Created by hn on 14-4-1.
  */
 
-import kity from '../../kity.js';
-
-var TOPIC_POOL = {};
-
 var Utils = {
   ele: function (doc, name, options) {
     var node = null;
@@ -42,28 +38,6 @@ var Utils = {
       }
     });
     return this;
-  },
-
-  publish: function (topic, args) {
-    var callbackList = TOPIC_POOL[topic];
-
-    if (!callbackList) {
-      return;
-    }
-
-    args = [].slice.call(arguments, 1);
-
-    kity.Utils.each(callbackList, function (callback) {
-      callback.apply(null, args);
-    });
-  },
-
-  subscribe: function (topic, callback) {
-    if (!TOPIC_POOL[topic]) {
-      TOPIC_POOL[topic] = [];
-    }
-
-    TOPIC_POOL[topic].push(callback);
   },
 
   getClassList: function (node) {

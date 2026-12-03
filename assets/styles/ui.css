@@ -236,6 +236,10 @@
   border: 1px solid #808080;
 }
 
+.kf-editor-ui-box-item-text {
+  line-height: 1.5;
+}
+
 .kf-editor-ui-area .kf-editor-ui-box-item-val {
   padding: 0;
   margin: 0;

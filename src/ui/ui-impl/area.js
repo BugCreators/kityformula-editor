@@ -84,7 +84,7 @@ var PREFIX = 'kf-editor-ui-',
           return;
         }
 
-        $$.publish('data.select', this.getAttribute('data-value'));
+        _self.toolbar.insertSource(this.getAttribute('data-value'));
       });
 
       this.boxObject.initEvent();
@@ -106,8 +106,7 @@ var PREFIX = 'kf-editor-ui-',
       var _self = this;
 
       this.boxObject.setSelectHandler(function (val) {
-        // 发布
-        $$.publish('data.select', val);
+        _self.toolbar.insertSource(val);
         _self.hide();
       });
 

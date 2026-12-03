@@ -63,11 +63,6 @@ var Tollbar = kity.createClass('Tollbar', {
     $$.on(this.kfEditor.getContainer(), 'mousedown', function () {
       _self.notify('closeAll');
     });
-
-    // 订阅数据选择主题
-    $$.subscribe('data.select', function (data) {
-      _self.insertSource(data);
-    });
   },
 
   insertSource: function (val) {

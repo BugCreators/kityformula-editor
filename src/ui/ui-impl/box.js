@@ -410,14 +410,19 @@ var PREFIX = 'kf-editor-ui-',
         }),
         cls = PREFIX + 'box-item-val',
         tmpContent = this.options.item,
-        tmpNode = null,
-        styleStr = getStyleByData(tmpContent);
+        tmpNode = null;
 
       tmpNode = $$.ele(doc, 'div', {
         className: cls,
       });
 
-      tmpNode.innerHTML = '<div class="' + PREFIX + 'item-image" style="' + styleStr + '"></div>';
+      if (tmpContent.img) {
+        var styleStr = getStyleByData(tmpContent);
+        tmpNode.innerHTML = '<div class="' + PREFIX + 'item-image" style="' + styleStr + '"></div>';
+      } else {
+        tmpNode.classList.add(PREFIX + 'box-item-text');
+        tmpNode.textContent = tmpContent.text ?? tmpContent.val;
+      }
       // 附加属性到项的根节点上
       this.element.setAttribute('data-value', tmpContent.val);
 
