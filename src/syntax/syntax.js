@@ -7,6 +7,14 @@ import MoveComponent from './move.js';
 import DeleteComponent from './delete.js';
 import GROUP_TYPE from '../def/group-type.js';
 import sysconf from '../sysconf.js';
+import {
+  clearGridSelection,
+  editGridSource,
+  gridSelectionSource,
+  locateGrid,
+  replaceGridSelection,
+  selectGridCells,
+} from './grid.js';
 
 var CURSOR_CHAR = sysconf.cursorCharacter,
   SyntaxComponenet = kity.createClass('SyntaxComponenet', {
@@ -28,6 +36,7 @@ var CURSOR_CHAR = sysconf.cursorCharacter,
 
       // 对象树
       this.objTree = null;
+      this.gridSelection = null;
 
       this.initComponents();
       this.initServices();
@@ -118,6 +127,25 @@ var CURSOR_CHAR = sysconf.cursorCharacter,
 
       this.kfEditor.registerService('syntax.cursor.move.right', this, {
         rightMove: this.rightMove,
+      });
+
+      this.kfEditor.registerService('syntax.cursor.move.cell', this, {
+        moveCell: (key, backward) => this.components.move.moveBetweenCells(key, backward),
+      });
+      this.kfEditor.registerService('syntax.grid.select', this, {
+        selectCells: (first, last) => selectGridCells(this, first, last),
+      });
+      this.kfEditor.registerService('syntax.grid.copy', this, {
+        selectedSource: () => gridSelectionSource(this),
+      });
+      this.kfEditor.registerService('syntax.grid.replace', this, {
+        replaceCells: (latex) => replaceGridSelection(this, latex),
+      });
+      this.kfEditor.registerService('syntax.grid.edit', this, {
+        editGrid: (action) => editGridSource(this, action),
+      });
+      this.kfEditor.registerService('syntax.grid.current', this, {
+        currentCell: () => locateGrid(this, this.record.cursor.groupId),
       });
 
       this.kfEditor.registerService('syntax.delete.group', this, {
@@ -324,10 +352,7 @@ var CURSOR_CHAR = sysconf.cursorCharacter,
     },
 
     getSource: function () {
-      if (!this.hasCursorInfo()) {
-        return this.kfEditor.requestService('parser.latex.serialization', this.objTree.parsedTree);
-      }
-      return this.serialization().str.replace(CURSOR_CHAR, '').replace(CURSOR_CHAR, '');
+      return this.kfEditor.requestService('parser.latex.serialization', this.objTree.parsedTree);
     },
 
     isEmpty: function () {
@@ -377,6 +402,7 @@ var CURSOR_CHAR = sysconf.cursorCharacter,
 
     // 更新光标记录， 同时更新数据
     updateCursor: function (groupId, startOffset, endOffset) {
+      clearGridSelection(this);
       var tmp = null;
 
       // 支持一个cursorinfo对象

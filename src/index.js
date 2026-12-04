@@ -12,6 +12,9 @@ import Syntax from './syntax/syntax.js';
 import Control from './control/controller.js';
 import Print from './print/printer.js';
 import { registerFormula } from './kf-ext/register-formula.js';
+import { registerAccents } from './kf-ext/accents.js';
+
+registerAccents();
 
 KFEditor.registerComponents('ui', UI);
 KFEditor.registerComponents('parser', Parser);

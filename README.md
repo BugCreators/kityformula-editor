@@ -49,6 +49,8 @@ factory.ready((editor) => {
 
 经典 `<script>` 接入可加载 `dist/kityformula-editor.all.js` 或 `dist/kityformula-editor.all.min.js`，并通过 `window.kf.EditorFactory` 创建实例。已有的 `window.i18n.localize()` 会在省略 `locale` 时继续用于翻译。
 
+在编辑器容器上监听 `sourcechange` 可获取可视化修改后的 LaTeX，源码通过事件的 `detail` 传递。调用 `render` 更新公式时不会触发该事件。
+
 ## 扩展公式
 
 在创建编辑器前调用 `registerFormula`。ES 模块可直接导入，经典脚本可调用 `kf.EditorFactory.registerFormula`。注册的命令由同一页面的编辑器共享，工具栏入口会添加到随后初始化的编辑器。
@@ -70,4 +72,18 @@ registerFormula({
 
 上例增加了 `\overline{x}`。每个参数都是独立的可编辑组，解析和 LaTeX 序列化由注册入口处理。`toolbar` 可省略。提供 `toolbar.label` 后会自动生成含占位符的插入模板，也可用 `toolbar.template` 自定义。需要图标或图片预览时，可参考 [向量定义](src/kf-ext/vector.js)。
 
-目前适用的语法是 `\命令{参数一}{参数二}` 这类固定参数个数的前缀命令。命令名使用英文字母。可选参数和矩阵环境需要扩展解析规则。
+扩展 API 适用于固定参数个数的前缀命令，命令名使用英文字母。
+
+## 环境和网格编辑
+
+可编辑的环境包括 `array`、`cases`、`matrix`、`pmatrix`、`bmatrix`、`vmatrix`、`aligned`、`gathered` 和 `split`。
+网格内用 Tab 和 Shift+Tab 按行切换单元格，上下方向键在同列移动。拖动可以选择多个单元格，并复制为 LaTeX 矩阵。Ctrl+Alt 与上、下、左、右方向键分别删除行、在下方插入行、删除列、在右侧插入列。Ctrl+Z 撤销，Ctrl+Y 或 Ctrl+Shift+Z 重做。
+
+宿主可以先调用 `editor.execCommand('inspect.latex', latex)` 检查当前草稿能否进入可视化模式。文本和化学命令内的空白随源码保留。复杂文本命令、自定义 LaTeX 环境和化学公式可在宿主的源码模式中继续编辑。
+
+将编辑器和运行所需的静态资源复制到指定目录。
+
+```sh
+npm run build
+node scripts/sync-editor-assets.mjs /path/to/static/kity
+```

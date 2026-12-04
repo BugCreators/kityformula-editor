@@ -160,6 +160,7 @@ var Assembly = kf.Assembly,
     initCommands: function () {
       this.kfEditor.registerCommand('render', this, function (str) {
         this.render(str);
+        this.kfEditor.requestService('control.reset.history');
         this.kfEditor.requestService('ui.update.canvas.view');
       });
 

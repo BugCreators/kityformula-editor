@@ -21,6 +21,8 @@ export default kity.createClass('InputComponent', {
 
     this.currentChar = '';
     this.inputBox = this.createInputBox();
+    this.undoStack = [];
+    this.redoStack = [];
 
     this.initServices();
     this.initCommands();
@@ -36,10 +38,17 @@ export default kity.createClass('InputComponent', {
     this.kfEditor.registerService('control.insert.string', this, {
       insertStr: this.insertStr,
     });
+    this.kfEditor.registerService('control.reset.history', this, {
+      resetHistory: () => {
+        this.undoStack.length = 0;
+        this.redoStack.length = 0;
+      },
+    });
   },
 
   initCommands: function () {
     this.kfEditor.registerCommand('focus', this, this.focus);
+    this.kfEditor.registerCommand('grid.edit', this, this.editGrid);
   },
 
   createInputBox: function () {
@@ -98,6 +107,13 @@ export default kity.createClass('InputComponent', {
   },
 
   insertStr: function (str) {
+    const gridSource = this.kfEditor.requestService('syntax.grid.replace', str);
+    if (gridSource !== null) {
+      this.restruct(gridSource);
+      this.update();
+      this.kfEditor.requestService('ui.update.canvas.view');
+      return;
+    }
     var latexInfo = this.kfEditor.requestService('syntax.serialization'),
       originString = latexInfo.str;
 
@@ -121,7 +137,27 @@ export default kity.createClass('InputComponent', {
     kfUtils.addEvent(this.inputBox, 'keydown', function (e) {
       var isControl = false;
 
-      if (e.ctrlKey) {
+      if (e.isComposing) return;
+      if ((e.ctrlKey || e.metaKey) && e.altKey) {
+        const action = {
+          ArrowUp: 'row.delete',
+          ArrowDown: 'row.insert',
+          ArrowLeft: 'column.delete',
+          ArrowRight: 'column.insert',
+        }[e.key];
+        if (action && _self.editGrid(action)) e.preventDefault();
+        return;
+      }
+      if (
+        ['Tab', 'ArrowUp', 'ArrowDown'].includes(e.key) &&
+        _self.kfEditor.requestService('syntax.cursor.move.cell', e.key, e.shiftKey)
+      ) {
+        e.preventDefault();
+        _self.update();
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey) {
         // 处理用户控制行为
         _self.processUserCtrl(e);
         return;
@@ -162,8 +198,8 @@ export default kity.createClass('InputComponent', {
     });
 
     // 用户输入
-    kfUtils.addEvent(this.inputBox, 'input', function () {
-      _self.processingInput();
+    kfUtils.addEvent(this.inputBox, 'input', function (event) {
+      _self.processingInput(undefined, event.data);
     });
 
     // 光标显隐控制
@@ -183,9 +219,31 @@ export default kity.createClass('InputComponent', {
       }
     });
 
-    // 粘贴过滤
+    this.inputBox.addEventListener('copy', (event) => {
+      const source = this.kfEditor.requestService('syntax.grid.copy');
+      if (source === null) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', source);
+    });
+
+    this.inputBox.addEventListener('cut', (event) => {
+      const source = this.kfEditor.requestService('syntax.grid.copy');
+      if (source === null) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', source);
+      this.delete();
+    });
+
     kfUtils.addEvent(this.inputBox, 'paste', function (e) {
       e.preventDefault();
+      const source = e.clipboardData?.getData('text/plain');
+      if (source) {
+        try {
+          _self.insertStr(source);
+        } catch (error) {
+          if (!(error instanceof SyntaxError)) throw error;
+        }
+      }
     });
   },
 
@@ -214,6 +272,21 @@ export default kity.createClass('InputComponent', {
 
   delete: function () {
     var isNeedRedraw = null;
+    const before = this.snapshot();
+    const gridSource = this.kfEditor.requestService('syntax.grid.replace', '');
+    if (gridSource !== null) {
+      this.restruct(gridSource, before);
+      this.update();
+      return;
+    }
+    const cell = this.kfEditor.requestService('syntax.grid.current');
+    const cursor = this.kfEditor.requestService('syntax.get.record.cursor');
+    if (
+      cell &&
+      (this.kfEditor.requestService('syntax.is.select.placeholder') ||
+        (cursor.groupId === cell.grid.operand[cell.index].attr.id && cursor.endOffset === 0))
+    )
+      return;
 
     // 当前处于"根占位符"上，不允许删除操作
     if (this.hasRootplaceholder()) {
@@ -225,7 +298,7 @@ export default kity.createClass('InputComponent', {
 
     if (isNeedRedraw) {
       this.updateInput();
-      this.processingInput();
+      this.processingInput(before);
     } else {
       this.updateInput();
       this.kfEditor.requestService('control.reselect');
@@ -233,19 +306,47 @@ export default kity.createClass('InputComponent', {
   },
 
   processUserCtrl: function (e) {
-    e.preventDefault();
-
-    switch (e.keyCode) {
-      // ctrl + A
-      case 65:
-        this.kfEditor.requestService('control.select.all');
-        break;
-
-      // ctrl + S
-      case 83:
-        this.kfEditor.requestService('print.image');
-        break;
+    const key = e.key.toLowerCase();
+    if (key === 'z' || key === 'y') {
+      e.preventDefault();
+      this.restoreHistory(key === 'y' || e.shiftKey);
+    } else if (key === 'a') {
+      e.preventDefault();
+      this.kfEditor.requestService('control.select.all');
+    } else if (key === 's') {
+      e.preventDefault();
+      this.kfEditor.requestService('print.image');
     }
+  },
+
+  editGrid: function (action) {
+    const source = this.kfEditor.requestService('syntax.grid.edit', action);
+    if (source === null) return false;
+    this.restruct(source);
+    this.update();
+    this.kfEditor.requestService('ui.update.canvas.view');
+    return true;
+  },
+
+  snapshot: function () {
+    const source = this.kfEditor.execCommand('get.source');
+    const selection = this.kfEditor.requestService('syntax.has.cursor.info')
+      ? this.kfEditor.requestService('syntax.serialization').str
+      : source;
+    return { source, selection };
+  },
+
+  restoreHistory: function (redo) {
+    const sourceStack = redo ? this.redoStack : this.undoStack;
+    const targetStack = redo ? this.undoStack : this.redoStack;
+    const next = sourceStack.pop();
+    if (!next) return;
+    targetStack.push(this.snapshot());
+    this.kfEditor.requestService('render.draw', next.selection);
+    this.focus();
+    this.update();
+    this.kfEditor.requestService('ui.update.canvas.view');
+    this.notifySourceChange(next.source);
   },
 
   // 输入前的预处理， 执行输入过滤
@@ -265,7 +366,7 @@ export default kity.createClass('InputComponent', {
     return (e.shiftKey ? 's+' : '') + e.keyCode;
   },
 
-  processingInput: function () {
+  processingInput: function (before, inserted) {
     var value = this.inputBox.value;
     var flag = false;
 
@@ -275,15 +376,34 @@ export default kity.createClass('InputComponent', {
       flag = true;
     }
 
-    this.restruct(this.inputBox.value);
-    flag && this.updateInput();
+    try {
+      const gridSource =
+        inserted == null ? null : this.kfEditor.requestService('syntax.grid.replace', inserted);
+      this.restruct(gridSource ?? this.inputBox.value, before);
+      flag ||= gridSource !== null;
+      flag && this.updateInput();
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      this.updateInput();
+    }
     this.kfEditor.requestService('ui.update.canvas.view');
   },
 
   // 根据给定的字符串重新进行构造公式
-  restruct: function (latexStr) {
+  restruct: function (latexStr, before = this.snapshot()) {
     this.kfEditor.requestService('render.draw', latexStr);
     this.kfEditor.requestService('control.reselect');
+    const source = this.kfEditor.execCommand('get.source');
+    if (before.source !== source) {
+      this.undoStack.push(before);
+      if (this.undoStack.length > 100) this.undoStack.shift();
+      this.redoStack.length = 0;
+      this.notifySourceChange(source);
+    }
+  },
+
+  notifySourceChange: function (source) {
+    this.kfEditor.getContainer().dispatchEvent(new CustomEvent('sourcechange', { detail: source }));
   },
 
   update: function () {

@@ -9,6 +9,8 @@ import kf from '../kf.js';
 import sysconf from '../sysconf.js';
 import extension from '../kf-ext/extension.js';
 import { localize } from '../i18n.js';
+import { parseLatexSource, serializeLatexSource } from './latex-source.js';
+import { installEnvironmentSupport } from '../kf-ext/environment.js';
 
 var KFParser = kf.Parser,
   CURSOR_CHAR = sysconf.cursorCharacter,
@@ -44,7 +46,7 @@ var Parser = kity.createClass('Parser', {
       this.resetGroupId();
     }
 
-    parsedResult = this.kfParser.parse(str);
+    parsedResult = parseLatexSource(this.kfParser, str, kf.hasLatexSymbol);
 
     // 对解析出来的结果树做适当的处理，使得编辑器能够更容易地识别当前表达式的语义
     supplementTree(this, parsedResult.tree);
@@ -54,7 +56,7 @@ var Parser = kity.createClass('Parser', {
 
   // 序列化， parse的逆过程
   serialization: function (tree) {
-    return this.kfParser.serialization(tree);
+    return serializeLatexSource(this.kfParser, tree);
   },
 
   initServices: function () {
@@ -65,6 +67,19 @@ var Parser = kity.createClass('Parser', {
     this.kfEditor.registerService('parser.latex.serialization', this, {
       serialization: this.serialization,
     });
+
+    this.kfEditor.registerCommand('inspect.latex', this, function (latex) {
+      try {
+        const { tree, unsupported } = this.parse(latex, true);
+        return {
+          supported: unsupported.length === 0,
+          unsupported,
+          source: this.serialization(tree),
+        };
+      } catch (error) {
+        return { supported: false, error: error.message };
+      }
+    });
   },
 
   getKFParser: function () {
@@ -74,6 +89,7 @@ var Parser = kity.createClass('Parser', {
   // 初始化KF扩展
   initKFormulExtension: function () {
     extension.ext(this);
+    installEnvironmentSupport(this.kfParser);
   },
 
   resetGroupId: function () {
@@ -94,6 +110,12 @@ function supplementTree(parser, tree, parentTree) {
   tree.attr = tree.attr || {};
 
   tree.attr.id = parser.getGroupId();
+  if (tree.name === 'environment') {
+    tree.attr['data-environment'] = 'true';
+    tree.operand.forEach((cell) => {
+      cell.attr = { ...cell.attr, 'data-environment-cell': 'true' };
+    });
+  }
 
   if (isRoot) {
     processRootGroup(parser, tree);

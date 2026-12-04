@@ -3,6 +3,7 @@
  */
 
 import kity from '../kity.js';
+import { locateGrid } from './grid.js';
 
 var DIRECTION = {
   LEFT: 'left',
@@ -35,6 +36,31 @@ export default kity.createClass('MoveComponent', {
     if (cursorInfo) {
       this.parentComponent.updateCursor(cursorInfo);
     }
+  },
+
+  moveBetweenCells: function (key, backward) {
+    const syntax = this.parentComponent;
+    if (!syntax.hasCursorInfo()) return false;
+    const cursor = syntax.getCursorRecord();
+    const location = locateGrid(syntax, cursor.groupId);
+    if (!location) return false;
+    const {
+      grid: { operand, columns },
+      index,
+    } = location;
+    const step = key === 'Tab' ? (backward ? -1 : 1) : key === 'ArrowUp' ? -columns : columns;
+    const target = operand[index + step];
+    if (!target) return key !== 'Tab';
+
+    const placeholder = target.operand.length === 1 && target.operand[0]?.name === 'placeholder';
+    const offset =
+      key === 'Tab'
+        ? backward
+          ? target.operand.length
+          : 0
+        : Math.min(cursor.startOffset, target.operand.length);
+    syntax.updateCursor(target.attr.id, placeholder ? 0 : offset, placeholder ? 1 : offset);
+    return true;
   },
 });
 

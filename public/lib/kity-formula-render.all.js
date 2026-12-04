@@ -4907,7 +4907,7 @@ _p[35] = {
             }
         });
         function generate(exp) {
-            var left = this.getParentExpression().getLeftSymbol(), right = this.getParentExpression().getRightSymbol(), fontSize = exp.getFixRenderBox().height, group = new kity.Group(), offset = 0, leftOp = new Text(left, "KF AMS MAIN").fill("black"), rightOp = new Text(right, "KF AMS MAIN").fill("black");
+            var left = this.getParentExpression().getLeftSymbol(), right = this.getParentExpression().getRightSymbol(), fontSize = exp.getFixRenderBox().height, group = new kity.Group(), offset = 0, leftOp = new Text(left === "." ? "" : left, "KF AMS MAIN").fill("black"), rightOp = new Text(right === "." ? "" : right, "KF AMS MAIN").fill("black");
             leftOp.setFontSize(fontSize);
             rightOp.setFontSize(fontSize);
             this.addOperatorShape(group.addShape(leftOp).addShape(rightOp));
@@ -5654,6 +5654,9 @@ _p[48] = {
         window.kf = {
             // base
             ResourceManager: _p.r(45),
+            hasLatexSymbol: function(name) {
+                return !!_p.r(25).getCharacterValue(name, "KF AMS MAIN");
+            },
             Operator: _p.r(41),
             // expression
             Expression: _p.r(21),

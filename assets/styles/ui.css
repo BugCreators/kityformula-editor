@@ -541,3 +541,7 @@
   -webkit-border-image: url('../images/scrollbar/custom/bar.png') 8;
   border-width: 10px;
 }
+
+.kf-editor [data-cell-selected='true'] > [data-type='kf-editor-exp-bg-box'] {
+  fill: #d2e9f6;
+}

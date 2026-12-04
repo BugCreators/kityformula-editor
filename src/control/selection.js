@@ -138,6 +138,17 @@ export default kity.createClass('SelectionComponent', {
       currentGroupNode = null,
       currentGroupInfo = this.getGroupInof(x, target);
 
+    if (
+      this.kfEditor.requestService(
+        'syntax.grid.select',
+        startGroupInfo.groupInfo.id,
+        currentGroupInfo.groupInfo.id,
+      )
+    ) {
+      this.kfEditor.requestService('control.cursor.hide');
+      return;
+    }
+
     if (currentGroupInfo.groupInfo.id === startGroupInfo.groupInfo.id) {
       cursorInfo = {
         groupId: currentGroupInfo.groupInfo.id,
