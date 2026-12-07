@@ -220,14 +220,14 @@ export default kity.createClass('InputComponent', {
     });
 
     this.inputBox.addEventListener('copy', (event) => {
-      const source = this.kfEditor.requestService('syntax.grid.copy');
+      const source = this.getClipboardSource();
       if (source === null) return;
       event.preventDefault();
       event.clipboardData.setData('text/plain', source);
     });
 
     this.inputBox.addEventListener('cut', (event) => {
-      const source = this.kfEditor.requestService('syntax.grid.copy');
+      const source = this.getClipboardSource();
       if (source === null) return;
       event.preventDefault();
       event.clipboardData.setData('text/plain', source);
@@ -245,6 +245,16 @@ export default kity.createClass('InputComponent', {
         }
       }
     });
+  },
+
+  getClipboardSource: function () {
+    const gridSource = this.kfEditor.requestService('syntax.grid.copy');
+    if (gridSource !== null) return gridSource;
+
+    const source = this.inputBox.value
+      .slice(this.inputBox.selectionStart, this.inputBox.selectionEnd)
+      .replace(/\uf155/g, '');
+    return source || null;
   },
 
   hasRootplaceholder: function () {
