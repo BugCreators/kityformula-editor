@@ -115,7 +115,7 @@ var KFEditor = kity.createClass('KFEditor', {
     var key = null;
 
     for (key in serviceObject) {
-      if (serviceObject[key] && serviceObject.hasOwnProperty(key)) {
+      if (serviceObject[key] && Object.prototype.hasOwnProperty.call(serviceObject, key)) {
         serviceObject[key] = Utils.proxy(serviceObject[key], provider);
       }
     }

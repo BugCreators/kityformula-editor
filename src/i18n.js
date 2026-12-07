@@ -5,7 +5,7 @@ import zhTw from '../i18n/zh_tw.json';
 const messages = { en_us: enUs, zh_cn: zhCn, zh_tw: zhTw };
 
 export function resolveLocale(locale) {
-  return Object.hasOwn(messages, locale) ? locale : 'zh_cn';
+  return Object.prototype.hasOwnProperty.call(messages, locale) ? locale : 'zh_cn';
 }
 
 export function localize(message, locale) {

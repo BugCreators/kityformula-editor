@@ -51,7 +51,7 @@ class GridOperator extends kf.Operator {
       if (row < rowCount - 1) top += rowGap + readGap(gaps[row]);
     }
     const height = top + 2;
-    const innerRight = starts.at(-1) + widths.at(-1) + 2;
+    const innerRight = starts[starts.length - 1] + widths[widths.length - 1] + 2;
     if (open) this.addOperatorShape(drawFence(open, 2, height));
     if (close) this.addOperatorShape(drawFence(close, innerRight, height));
     if (environment === 'array') {

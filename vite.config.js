@@ -6,8 +6,9 @@ function libraryAssetFileName({ names }) {
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  build:
-    mode === 'library'
+  build: {
+    target: 'chrome86',
+    ...(mode === 'library'
       ? {
           copyPublicDir: false,
           emptyOutDir: false,
@@ -32,5 +33,6 @@ export default defineConfig(({ mode }) => ({
             ].map((output) => ({ ...output, assetFileNames: libraryAssetFileName })),
           },
         }
-      : {},
+      : {}),
+  },
 }));

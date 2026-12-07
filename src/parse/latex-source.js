@@ -120,7 +120,7 @@ export function parseLatexSource(parser, source, hasSymbol) {
 
     function finish() {
       if (environment || rows.length > 1) {
-        rows.at(-1).push(latex);
+        rows[rows.length - 1].push(latex);
         return grid(environment, spec, rows, gaps);
       }
       return latex;
@@ -138,7 +138,7 @@ export function parseLatexSource(parser, source, hasSymbol) {
         continue;
       }
       if (char === '&' && environment) {
-        rows.at(-1).push(latex);
+        rows[rows.length - 1].push(latex);
         latex = '';
         continue;
       }
@@ -196,7 +196,7 @@ export function parseLatexSource(parser, source, hasSymbol) {
           }
         }
         gaps.push(gap);
-        rows.at(-1).push(latex);
+        rows[rows.length - 1].push(latex);
         rows.push([]);
         latex = '';
       } else if (textCommands.has(command) && source[nextNonSpace(source, index)] === '{') {
@@ -347,7 +347,7 @@ export function serializeEnvironment(operands, { environment, spec, columns, row
         const content = cell.slice(1, -1);
         return content.trim() === '\\placeholder' ? '' : content;
       });
-      while (cells.length > length && cells.at(-1) === '') cells.pop();
+      while (cells.length > length && cells[cells.length - 1] === '') cells.pop();
       const gap = gaps[row];
       return cells.join('&') + (row === rowLengths.length - 1 ? '' : '\\\\' + gap);
     })
