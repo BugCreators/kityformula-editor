@@ -12,8 +12,8 @@ const target = resolve(destinationDirectory);
 const files = [
   'kityformula-editor.js',
   'kityformula-editor.css',
-  'lib/kitygraph.all.js',
-  'lib/kity-formula-render.all.js',
+  'lib/kitygraph.all.min.js',
+  'lib/kity-formula-render.all.min.js',
   'lib/kity-formula-parser.all.min.js',
 ];
 

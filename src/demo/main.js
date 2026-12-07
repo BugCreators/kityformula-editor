@@ -10,8 +10,8 @@ status.querySelector('p').textContent = localize('正在加载，请耐心等待
 
 async function start() {
   for (const file of [
-    'kitygraph.all.js',
-    'kity-formula-render.all.js',
+    'kitygraph.all.min.js',
+    'kity-formula-render.all.min.js',
     'kity-formula-parser.all.min.js',
   ]) {
     await loadScript(base + 'lib/' + file);
