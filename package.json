@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test",
-    "build": "vite build && vite build --mode library",
+    "build": "vite build && vite build --mode library && vite build --mode standalone && vite build --mode core",
+    "test:browser": "node scripts/check-editor.mjs",
     "preview": "vite preview"
   },
   "homepage": "https://github.com/kitygraph/formula",
@@ -40,25 +41,29 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "kity": "file:vendor/kity",
+    "kityformula-parser": "file:vendor/kityformula-parser",
+    "kityformula-render": "file:vendor/kityformula-render",
     "oxlint": "^1.96.0",
+    "playwright": "^1.65.2",
     "prettier": "^3.10.1",
     "stylelint": "^17.16.0",
     "stylelint-config-standard": "^40.0.0",
-    "vite": "^8.4.1",
-    "kity": "file:vendor/kity",
-    "kityformula-render": "file:vendor/kityformula-render",
-    "kityformula-parser": "file:vendor/kityformula-parser"
+    "vite": "^8.4.1"
   },
   "peerDependencies": {
     "kity": "^2.0.4",
-    "kityformula-render": "^1.0.0",
-    "kityformula-parser": "^1.0.0"
+    "kityformula-parser": "^1.0.0",
+    "kityformula-render": "^1.0.0"
   },
   "module": "./dist/kityformula-editor.js",
   "main": "./dist/kityformula-editor.js",
   "exports": {
     ".": {
       "import": "./dist/kityformula-editor.js"
+    },
+    "./core": {
+      "import": "./dist/kityformula-editor.core.js"
     },
     "./style.css": "./dist/kityformula-editor.css"
   },

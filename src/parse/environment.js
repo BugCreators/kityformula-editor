@@ -1,5 +1,4 @@
 import { serializeEnvironment } from './latex-source.js';
-
 export function installEnvironmentSyntax(parser) {
   parser.expand({
     parse: {
@@ -15,10 +14,10 @@ export function installEnvironmentSyntax(parser) {
       },
     },
     reverse: {
-      'source-literal': function () {
+      'source-literal'() {
         return this.raw;
       },
-      environment: function (operands) {
+      environment(operands) {
         return serializeEnvironment(operands, this);
       },
       brackets: ([left, right, content]) => {

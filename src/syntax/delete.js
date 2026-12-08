@@ -2,21 +2,17 @@
  * 删除控制
  */
 
-import kity from '../kity.js';
-
-export default kity.createClass('DeleteComponent', {
-  constructor: function (parentComponent, kfEditor) {
+export default class DeleteComponent {
+  constructor(parentComponent, kfEditor) {
     this.parentComponent = parentComponent;
     this.kfEditor = kfEditor;
-  },
+  }
 
-  deleteGroup: function () {
-    var cursorInfo = this.parentComponent.getCursorRecord(),
-      objTree = this.parentComponent.getObjectTree(),
-      // 当前的树信息
-      currentTree = objTree.mapping[cursorInfo.groupId].strGroup;
-
-    // 选区长度为0, 则删除前一个组
+  deleteGroup() {
+    let cursorInfo = this.parentComponent.getCursorRecord();
+    const objTree = this.parentComponent.getObjectTree();
+    // 当前的树信息
+    const currentTree = objTree.mapping[cursorInfo.groupId].strGroup; // 选区长度为0, 则删除前一个组
     if (cursorInfo.startOffset === cursorInfo.endOffset) {
       // 已经到最前， 需要进一步处理
       if (cursorInfo.startOffset === 0) {
@@ -28,7 +24,6 @@ export default kity.createClass('DeleteComponent', {
         // 不是根节点时， 选中当前容器的父容器
         cursorInfo = this.selectParentContainer(cursorInfo.groupId);
         this.parentComponent.updateCursor(cursorInfo);
-
         return false;
       } else {
         // 还有更多剩余内容， 则直接删除前一个组
@@ -47,7 +42,6 @@ export default kity.createClass('DeleteComponent', {
             this.parentComponent.isGroupNode(currentTree.operand[0].attr.id)
           ) {
             this.parentComponent.updateCursor(cursorInfo);
-
             return false;
 
             // 普通元素处理
@@ -58,7 +52,6 @@ export default kity.createClass('DeleteComponent', {
               operand: [],
             };
             this.parentComponent.updateCursor(cursorInfo);
-
             return true;
           }
         }
@@ -76,7 +69,6 @@ export default kity.createClass('DeleteComponent', {
         } else {
           cursorInfo = this.selectParentContainer(cursorInfo.groupId);
           this.parentComponent.updateCursor(cursorInfo);
-
           return false;
         }
 
@@ -85,24 +77,20 @@ export default kity.createClass('DeleteComponent', {
         return this.deleteSelection(currentTree, cursorInfo);
       }
     }
-
     this.parentComponent.updateCursor(cursorInfo);
 
     // 选区长度为0， 则可以判定当前公式发生了改变
     if (cursorInfo.startOffset === cursorInfo.endOffset) {
       return true;
     }
-
     return false;
-  },
+  }
 
   // 删除前一个节点, 返回更新后的光标信息
-  deletePrevGroup: function (tree, cursorInfo) {
+  deletePrevGroup(tree, cursorInfo) {
     // 待删除的组
-    var index = cursorInfo.startOffset - 1,
-      group = tree.operand[index];
-
-    // 叶子节点可以直接删除
+    const index = cursorInfo.startOffset - 1;
+    const group = tree.operand[index]; // 叶子节点可以直接删除
     if (this.parentComponent.isLeafTree(group)) {
       tree.operand.splice(index, 1);
       cursorInfo.startOffset -= 1;
@@ -112,21 +100,18 @@ export default kity.createClass('DeleteComponent', {
     } else {
       cursorInfo.startOffset -= 1;
     }
-
     return cursorInfo;
-  },
+  }
 
   // 删除选区内容
-  deleteSelection: function (tree, cursorInfo) {
+  deleteSelection(tree, cursorInfo) {
     // 选中的是容器内的所有内容
     if (cursorInfo.startOffset === 0 && cursorInfo.endOffset === tree.operand.length) {
       tree.operand.length = 1;
-
       tree.operand[0] = {
         name: 'placeholder',
         operand: [],
       };
-
       cursorInfo.endOffset = 1;
 
       // 否则可以删除当前选中内容
@@ -134,28 +119,27 @@ export default kity.createClass('DeleteComponent', {
       tree.operand.splice(cursorInfo.startOffset, cursorInfo.endOffset - cursorInfo.startOffset);
       cursorInfo.endOffset = cursorInfo.startOffset;
     }
-
     this.parentComponent.updateCursor(cursorInfo);
-
     return true;
-  },
+  }
 
   // 选中给定ID节点的父容器
-  selectParentContainer: function (groupId) {
-    var currentGroupNode = this.parentComponent.getGroupObject(groupId).node,
-      parentContainerInfo = this.kfEditor.requestService('position.get.group', currentGroupNode),
-      // 当前组在父容器中的索引
-      index = this.kfEditor.requestService(
-        'position.get.index',
-        parentContainerInfo.groupObj,
-        currentGroupNode,
-      );
-
-    // 返回新的光标信息
+  selectParentContainer(groupId) {
+    const currentGroupNode = this.parentComponent.getGroupObject(groupId).node;
+    const parentContainerInfo = this.kfEditor.requestService(
+      'position.get.group',
+      currentGroupNode,
+    );
+    // 当前组在父容器中的索引
+    const index = this.kfEditor.requestService(
+      'position.get.index',
+      parentContainerInfo.groupObj,
+      currentGroupNode,
+    ); // 返回新的光标信息
     return {
       groupId: parentContainerInfo.id,
       startOffset: index,
       endOffset: index + 1,
     };
-  },
-});
+  }
+}

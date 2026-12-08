@@ -3,7 +3,7 @@
  */
 
 // 过滤列表， 其中的key对应于键盘事件的keycode， 带有s+字样的key，匹配的是shift+keycode
-var LIST = {
+const LIST = {
   32: '\\,',
   's+219': '\\{',
   's+221': '\\}',
@@ -16,9 +16,8 @@ var LIST = {
   's+189': '\\_',
   's+192': '\\~',
 };
-
 export default {
-  getReplaceString: function (key) {
+  getReplaceString(key) {
     return LIST[key] || null;
   },
 };

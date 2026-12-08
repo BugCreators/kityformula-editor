@@ -3,41 +3,30 @@
  * 用于创建编辑器
  */
 
-import kity from '../kity.js';
 import KFEditor from './editor.js';
+import UI from '../ui/ui.js';
+import { editorComponents } from './components.js';
 import { registerFormula } from '../kf-ext/register-formula.js';
 
 /* ------------------------------- 编辑器装饰对象 */
-function EditorWrapper(container, options) {
-  var _self = this;
-  this._callbacks = [];
-
-  this.editor = new KFEditor(container, options);
-
-  this.editor.ready(function () {
-    _self._trigger();
-  });
-}
-
-EditorWrapper.prototype._trigger = function () {
-  var editor = this.editor;
-
-  kity.Utils.each(this._callbacks, function (cb) {
-    cb.call(editor, editor);
-  });
-};
-
-EditorWrapper.prototype.ready = function (cb) {
-  if (this.editor.isReady()) {
-    cb.call(this.editor, this.editor);
-  } else {
-    this._callbacks.push(cb);
+class EditorWrapper {
+  constructor(container, options) {
+    this.editor = new KFEditor(container, options, editorComponents(UI));
+    this.whenReady = this.editor.whenReady;
   }
-};
 
+  destroy() {
+    this.editor.destroy();
+  }
+
+  ready(callback) {
+    this.editor.ready(callback);
+    return this;
+  }
+}
 export default {
   registerFormula,
-  create: function (container, options) {
+  create(container, options) {
     return new EditorWrapper(container, options);
   },
 };

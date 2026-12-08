@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>自定义公式编辑界面</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="/src/demo/core.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>自定义公式编辑界面</h1>
+      <p>界面提供容器和操作按钮，核心负责公式渲染与编辑。</p>
+      <div id="actions">
+        <button data-insert="fraction" disabled>分数</button>
+        <button data-insert="sqrt" disabled>根号</button>
+        <button data-command="undo" disabled>撤销</button>
+        <button data-command="redo" disabled>重做</button>
+        <button data-command="selectAll" disabled>全选</button>
+      </div>
+      <div id="canvas" aria-label="公式编辑区域"></div>
+      <label for="source">LaTeX 源码</label>
+      <textarea id="source" rows="3" spellcheck="false" disabled></textarea>
+      <button id="apply" disabled>应用源码</button>
+      <button id="lifecycle" disabled>销毁编辑器</button>
+      <p id="status" role="status">正在加载字体…</p>
+    </main>
+  </body>
+</html>

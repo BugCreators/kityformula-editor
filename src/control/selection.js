@@ -2,19 +2,14 @@
  * 光标选区组件
  */
 
-import kity from '../kity.js';
 import kfUtils from '../base/utils.js';
-
-var MAX_DISTANCE = 10;
-
-export default kity.createClass('SelectionComponent', {
-  constructor: function (parentComponent, kfEditor) {
+const MAX_DISTANCE = 10;
+export default class SelectionComponent {
+  constructor(parentComponent, kfEditor) {
     this.parentComponent = parentComponent;
     this.kfEditor = kfEditor;
-
     this.isDrag = false;
     this.isMousedown = false;
-
     this.startPoint = {
       x: -1,
       y: -1,
@@ -22,122 +17,106 @@ export default kity.createClass('SelectionComponent', {
 
     // 起始位置是占位符
     this.startGroupIsPlaceholder = false;
-
     this.startGroup = {};
-
     this.initServices();
     this.initEvent();
-  },
+  }
 
-  initServices: function () {
+  initServices() {
     this.kfEditor.registerService('control.select.all', this, {
       selectAll: this.selectAll,
     });
-  },
+  }
 
-  initEvent: function () {
-    var eventServiceObject = this.kfEditor.request('ui.canvas.container.event'),
-      _self = this;
-
+  initEvent() {
     /* 选区拖拽 start */
-    eventServiceObject.on('mousedown', function (e) {
+    this.kfEditor.listenCanvas('mousedown', (e) => {
       e.preventDefault();
 
       // 存在根占位符， 禁止拖动
-      if (_self.kfEditor.requestService('syntax.has.root.placeholder')) {
+      if (this.kfEditor.requestService('syntax.has.root.placeholder')) {
         return false;
       }
-
-      _self.isMousedown = true;
-      _self.updateStartPoint(e.clientX, e.clientY);
-      _self.updateStartGroup();
+      this.isMousedown = true;
+      this.updateStartPoint(e.clientX, e.clientY);
+      this.updateStartGroup();
     });
-
-    eventServiceObject.on('mouseup', function (e) {
+    this.kfEditor.listenCanvas('mouseup', (e) => {
       e.preventDefault();
-
-      _self.stopUpdateSelection();
+      this.stopUpdateSelection();
     });
-
-    eventServiceObject.on('mousemove', function (e) {
+    this.kfEditor.listenCanvas('mousemove', (e) => {
       e.preventDefault();
-
-      if (!_self.isDrag) {
-        if (_self.isMousedown) {
+      if (!this.isDrag) {
+        if (this.isMousedown) {
           // 移动的距离达到临界条件
-          if (MAX_DISTANCE < _self.getDistance(e.clientX, e.clientY)) {
-            _self.kfEditor.requestService('control.cursor.hide');
-            _self.startUpdateSelection();
+          if (MAX_DISTANCE < this.getDistance(e.clientX, e.clientY)) {
+            this.kfEditor.requestService('control.cursor.hide');
+            this.startUpdateSelection();
           }
         }
       } else {
         if (e.which !== 1) {
-          _self.stopUpdateSelection();
+          this.stopUpdateSelection();
           return;
         }
-
-        _self.updateSelection(e.target, e.clientX, e.clientY);
+        this.updateSelection(e.target, e.clientX, e.clientY);
       }
     });
     /* 选区拖拽 end */
 
     /* 双击选区 start */
-    eventServiceObject.on('dblclick', function (e) {
-      _self.updateSelectionByTarget(e.target);
+    this.kfEditor.listenCanvas('dblclick', (e) => {
+      this.updateSelectionByTarget(e.target);
     });
     /* 双击选区 end */
-  },
+  }
 
-  getDistance: function (x, y) {
-    var distanceX = Math.abs(x - this.startPoint.x),
-      distanceY = Math.abs(y - this.startPoint.y);
-
+  getDistance(x, y) {
+    const distanceX = Math.abs(x - this.startPoint.x);
+    const distanceY = Math.abs(y - this.startPoint.y);
     return Math.max(distanceX, distanceY);
-  },
+  }
 
-  updateStartPoint: function (x, y) {
+  updateStartPoint(x, y) {
     this.startPoint.x = x;
     this.startPoint.y = y;
-  },
+  }
 
-  updateStartGroup: function () {
-    var cursorInfo = this.kfEditor.requestService('syntax.get.record.cursor');
-
+  updateStartGroup() {
+    const cursorInfo = this.kfEditor.requestService('syntax.get.record.cursor');
     this.startGroupIsPlaceholder = this.kfEditor.requestService('syntax.is.select.placeholder');
-
     this.startGroup = {
       groupInfo: this.kfEditor.requestService('syntax.get.group.content', cursorInfo.groupId),
       offset: cursorInfo.startOffset,
     };
-  },
+  }
 
-  startUpdateSelection: function () {
+  startUpdateSelection() {
     this.isDrag = true;
     this.isMousedown = false;
     this.clearSelection();
-  },
+  }
 
-  stopUpdateSelection: function () {
+  stopUpdateSelection() {
     this.isDrag = false;
     this.isMousedown = false;
-
     this.kfEditor.requestService('control.update.input');
-  },
+  }
 
-  clearSelection: function () {
+  clearSelection() {
     this.kfEditor.requestService('render.clear.select');
-  },
+  }
 
-  updateSelection: function (target, x) {
+  updateSelection(target, x) {
     // 移动方向， true为右， false为左
-    var dir = x > this.startPoint.x,
-      cursorInfo = {},
-      communityGroupInfo = null,
-      inRightArea = false,
-      startGroupInfo = this.startGroup,
-      currentGroupNode = null,
-      currentGroupInfo = this.getGroupInof(x, target);
-
+    const dir = x > this.startPoint.x;
+    let cursorInfo = {};
+    let communityGroupInfo = null;
+    let inRightArea = false;
+    const startGroupInfo = this.startGroup;
+    let currentGroupNode = null;
+    const currentGroupInfo = this.getGroupInof(x, target);
     if (
       this.kfEditor.requestService(
         'syntax.grid.select',
@@ -148,7 +127,6 @@ export default kity.createClass('SelectionComponent', {
       this.kfEditor.requestService('control.cursor.hide');
       return;
     }
-
     if (currentGroupInfo.groupInfo.id === startGroupInfo.groupInfo.id) {
       cursorInfo = {
         groupId: currentGroupInfo.groupInfo.id,
@@ -210,7 +188,6 @@ export default kity.createClass('SelectionComponent', {
         } else {
           // 当前光标移动所在的组元素节点
           currentGroupNode = communityGroupInfo.group.content[communityGroupInfo.endOffset];
-
           inRightArea = this.kfEditor.requestService('position.get.area', currentGroupNode, x);
 
           // 当前移动到右区域， 则更新结束偏移
@@ -223,7 +200,6 @@ export default kity.createClass('SelectionComponent', {
             communityGroupInfo.startOffset += 1;
           }
         }
-
         cursorInfo = {
           groupId: communityGroupInfo.group.id,
           startOffset: communityGroupInfo.startOffset,
@@ -242,13 +218,12 @@ export default kity.createClass('SelectionComponent', {
 
     // 仅重新选中就可以，不用更新输入框内容
     this.kfEditor.requestService('control.reselect');
-  },
+  }
 
-  updateSelectionByTarget: function (target) {
-    var parentGroupInfo = this.kfEditor.requestService('position.get.parent.group', target),
-      containerInfo = null,
-      cursorInfo = {};
-
+  updateSelectionByTarget(target) {
+    const parentGroupInfo = this.kfEditor.requestService('position.get.parent.group', target);
+    let containerInfo = null;
+    let cursorInfo = {};
     if (parentGroupInfo === null) {
       return;
     }
@@ -275,7 +250,6 @@ export default kity.createClass('SelectionComponent', {
           'position.get.group.info',
           parentGroupInfo.groupObj,
         );
-
         cursorInfo = {
           groupId: containerInfo.group.id,
           startOffset: containerInfo.index,
@@ -283,76 +257,64 @@ export default kity.createClass('SelectionComponent', {
         };
       }
     }
-
     this.kfEditor.requestService('syntax.update.record.cursor', cursorInfo);
     this.kfEditor.requestService('control.reselect');
     this.kfEditor.requestService('control.update.input');
-  },
+  }
 
-  selectAll: function () {
-    var rootGroupInfo = this.kfEditor.requestService('syntax.get.root.group.info');
-
-    var cursorInfo = {
+  selectAll() {
+    const rootGroupInfo = this.kfEditor.requestService('syntax.get.root.group.info');
+    const cursorInfo = {
       groupId: rootGroupInfo.id,
       startOffset: 0,
       endOffset: rootGroupInfo.content.length,
     };
-
     this.kfEditor.requestService('syntax.update.record.cursor', cursorInfo);
     this.kfEditor.requestService('control.reselect');
     this.kfEditor.requestService('control.update.input');
-  },
+  }
 
-  getGroupInof: function (offset, target) {
-    var groupInfo = this.kfEditor.requestService('position.get.group', target);
-
+  getGroupInof(offset, target) {
+    let groupInfo = this.kfEditor.requestService('position.get.group', target);
     if (groupInfo === null) {
       groupInfo = this.kfEditor.requestService('syntax.get.root.group.info');
     }
-
-    var index = this.kfEditor.requestService('position.get.location.info', offset, groupInfo);
-
+    const index = this.kfEditor.requestService('position.get.location.info', offset, groupInfo);
     return {
-      groupInfo: groupInfo,
+      groupInfo,
       offset: index,
     };
-  },
+  }
 
-  getIndex: function (groupNode, targetNode, offset) {
-    var index = this.kfEditor.requestService('position.get.index', groupNode, targetNode),
-      groupInfo = this.kfEditor.requestService('syntax.get.group.content', groupNode.id),
-      targetWrapNode = groupInfo.content[index],
-      targetRect = kfUtils.getRect(targetWrapNode);
-
+  getIndex(groupNode, targetNode, offset) {
+    let index = this.kfEditor.requestService('position.get.index', groupNode, targetNode);
+    const groupInfo = this.kfEditor.requestService('syntax.get.group.content', groupNode.id);
+    const targetWrapNode = groupInfo.content[index];
+    const targetRect = kfUtils.getRect(targetWrapNode);
     if (targetRect.left + targetRect.width / 2 < offset) {
       index += 1;
     }
-
     return index;
-  },
+  }
 
   /**
    * 根据给定的两个组信息， 获取其所在的公共容器及其各自的偏移
    * @param startGroupInfo 组信息
    * @param endGroupInfo 另一个组信息
    */
-  getCommunityGroup: function (startGroupInfo, endGroupInfo) {
-    var bigBoundingGroup = null,
-      targetGroup = startGroupInfo.groupObj,
-      groupNode = null;
-
+  getCommunityGroup(startGroupInfo, endGroupInfo) {
+    let bigBoundingGroup = null;
+    let targetGroup = startGroupInfo.groupObj;
+    let groupNode = null;
     while (
       (bigBoundingGroup = this.kfEditor.requestService('position.get.group.info', targetGroup))
     ) {
       targetGroup = bigBoundingGroup.group.groupObj;
-
       if (kfUtils.contains(bigBoundingGroup.group.groupObj, endGroupInfo.groupObj)) {
         break;
       }
     }
-
     groupNode = bigBoundingGroup.group.groupObj;
-
     return {
       group: bigBoundingGroup.group,
       startOffset: bigBoundingGroup.index,
@@ -362,5 +324,5 @@ export default kity.createClass('SelectionComponent', {
         endGroupInfo.groupObj,
       ),
     };
-  },
-});
+  }
+}

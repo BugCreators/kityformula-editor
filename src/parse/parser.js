@@ -2,7 +2,6 @@
  * 数学公式解析器
  */
 
-import kity from '../kity.js';
 import VGROUP_LIST from './vgroup-def.js';
 import GROUP_TYPE from '../def/group-type.js';
 import kf from '../kf.js';
@@ -12,63 +11,50 @@ import extension from '../kf-ext/extension.js';
 import { localize } from '../i18n.js';
 import { parseLatexSource, serializeLatexSource } from './latex-source.js';
 import { installEnvironmentSupport } from '../kf-ext/environment.js';
-
-var CURSOR_CHAR = sysconf.cursorCharacter,
-  COMBINATION_NAME = 'combination',
-  PID_PREFIX = '_kf_editor_',
-  PID = 0;
-
-var Parser = kity.createClass('Parser', {
-  constructor: function (kfEditor) {
+const CURSOR_CHAR = sysconf.cursorCharacter;
+const COMBINATION_NAME = 'combination';
+const PID_PREFIX = '_kf_editor_';
+let PID = 0;
+class Parser {
+  constructor(kfEditor) {
     this.kfEditor = kfEditor;
 
     // kityformula 解析器
     this.kfParser = KFParser.use('latex');
-
     this.initKFormulExtension();
-
     this.pid = generateId();
     this.groupRecord = 0;
-
     this.tree = null;
-
     this.isResetId = true;
-
     this.initServices();
-  },
+  }
 
-  parse: function (str, isResetId) {
-    var parsedResult = null;
-
+  parse(str, isResetId) {
+    let parsedResult = null;
     this.isResetId = !!isResetId;
-
     if (this.isResetId) {
       this.resetGroupId();
     }
-
     parsedResult = parseLatexSource(this.kfParser, str, kf.hasLatexSymbol);
 
     // 对解析出来的结果树做适当的处理，使得编辑器能够更容易地识别当前表达式的语义
     supplementTree(this, parsedResult.tree);
-
     return parsedResult;
-  },
+  }
 
   // 序列化， parse的逆过程
-  serialization: function (tree) {
+  serialization(tree) {
     return serializeLatexSource(this.kfParser, tree);
-  },
+  }
 
-  initServices: function () {
+  initServices() {
     this.kfEditor.registerService('parser.parse', this, {
       parse: this.parse,
     });
-
     this.kfEditor.registerService('parser.latex.serialization', this, {
       serialization: this.serialization,
     });
-
-    this.kfEditor.registerCommand('inspect.latex', this, function (latex) {
+    this.kfEditor.registerCommand('inspect.latex', this, (latex) => {
       try {
         const { tree, unsupported } = this.parse(latex, true);
         return {
@@ -77,46 +63,47 @@ var Parser = kity.createClass('Parser', {
           source: this.serialization(tree),
         };
       } catch (error) {
-        return { supported: false, error: error.message };
+        return {
+          supported: false,
+          error: error.message,
+        };
       }
     });
-  },
+  }
 
-  getKFParser: function () {
+  getKFParser() {
     return this.kfParser;
-  },
+  }
 
   // 初始化KF扩展
-  initKFormulExtension: function () {
+  initKFormulExtension() {
     extension.ext(this);
     installEnvironmentSupport(this.kfParser);
-  },
+  }
 
-  resetGroupId: function () {
+  resetGroupId() {
     this.groupRecord = 0;
-  },
+  }
 
-  getGroupId: function () {
+  getGroupId() {
     return this.pid + '_' + ++this.groupRecord;
-  },
-});
-
-// 把解析树丰富成公式编辑器的语义树, 该语义化的树同时也是合法的解析树
+  }
+} // 把解析树丰富成公式编辑器的语义树, 该语义化的树同时也是合法的解析树
 function supplementTree(parser, tree, parentTree) {
-  var currentOperand = null,
-    // 只有根节点才没有parentTree
-    isRoot = !parentTree;
-
+  let currentOperand = null;
+  // 只有根节点才没有parentTree
+  const isRoot = !parentTree;
   tree.attr = tree.attr || {};
-
   tree.attr.id = parser.getGroupId();
   if (tree.name === 'environment') {
     tree.attr['data-environment'] = 'true';
     tree.operand.forEach((cell) => {
-      cell.attr = { ...cell.attr, 'data-environment-cell': 'true' };
+      cell.attr = {
+        ...cell.attr,
+        'data-environment-cell': 'true',
+      };
     });
   }
-
   if (isRoot) {
     processRootGroup(parser, tree);
     // 根占位符处理, 附加label
@@ -130,10 +117,8 @@ function supplementTree(parser, tree, parentTree) {
       parser.kfEditor.getOptions().locale,
     );
   }
-
-  for (var i = 0, len = tree.operand.length; i < len; i++) {
+  for (let i = 0, len = tree.operand.length; i < len; i++) {
     currentOperand = tree.operand[i];
-
     if (isVirtualGroup(tree)) {
       // 虚拟组处理
       processVirtualGroup(parser, i, tree, currentOperand);
@@ -141,14 +126,11 @@ function supplementTree(parser, tree, parentTree) {
       processGroup(parser, i, tree, currentOperand);
     }
   }
-
   return tree;
 }
-
 function generateId() {
   return PID_PREFIX + ++PID;
 }
-
 function processRootGroup(parser, tree) {
   // 如果isResetId为false， 表示当前生成的是子树
   // 则不做data-root标记， 同时更改该包裹的类型为GROUP_TYPE.VIRTUAL
@@ -174,27 +156,21 @@ function processVirtualGroup(parser, index, tree, subtree) {
   } else if (tree.name === 'function' && index === 0) {
     return;
   }
-
   tree.attr['data-type'] = GROUP_TYPE.VIRTUAL;
-
   if (!subtree) {
     tree.operand[index] = subtree;
   } else if (typeof subtree === 'string') {
     tree.operand[index] = createGroup(parser);
-
     tree.operand[index].operand[0] = subtree;
   } else if (isPlaceholder(subtree)) {
     tree.operand[index] = createGroup(parser);
-
     tree.operand[index].operand[0] = supplementTree(parser, subtree, tree.operand[index]);
   } else {
     tree.operand[index] = supplementTree(parser, subtree, tree);
   }
 }
-
 function processGroup(parser, index, tree, subtree) {
   tree.attr['data-type'] = GROUP_TYPE.GROUP;
-
   if (!subtree || typeof subtree === 'string') {
     tree.operand[index] = subtree;
 
@@ -212,22 +188,18 @@ function processGroup(parser, index, tree, subtree) {
  * @returns {boolean}
  */
 function onlyPlaceholder(operands) {
-  var result = 1;
-
+  let result = 1;
   if (operands.length > 3) {
     return false;
   }
-
-  for (var i = 0, len = operands.length; i < len; i++) {
+  for (let i = 0, len = operands.length; i < len; i++) {
     if (operands[i] === CURSOR_CHAR) {
       continue;
     }
-
     if (operands[i] && operands[i].name === 'placeholder') {
       result--;
     }
   }
-
   return !result;
 }
 
@@ -252,5 +224,4 @@ function createGroup(parser) {
     operand: [],
   };
 }
-
 export default Parser;

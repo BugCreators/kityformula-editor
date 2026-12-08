@@ -1,81 +1,51 @@
-/*!
- * event模块
- */
+// Weak keys avoid retaining detached inputs, panels and their editor instances.
+const listeners = new WeakMap();
 
-import KFEvent from './kfevent.js';
-import commonUtils from '../common.js';
-
-var EVENT_LISTENER = {},
-  eid = 0,
-  BEFORE_RESULT = true,
-  EVENT_HANDLER = function (e) {
-    var type = e.type,
-      target = e.target,
-      eid = this.__kfe_eid,
-      hasAutoTrigger = /^(?:before|after)/.test(type),
-      HANDLER_LIST = EVENT_LISTENER[eid][type];
-
-    if (!hasAutoTrigger) {
-      EventListener.trigger(target, 'before' + type);
-
-      if (BEFORE_RESULT === false) {
-        BEFORE_RESULT = true;
-        return false;
-      }
+const EventListener = {
+  addEvent(target, type, handler) {
+    let events = listeners.get(target);
+    if (!events) listeners.set(target, (events = new Map()));
+    let entry = events.get(type);
+    if (!entry) {
+      entry = {
+        handlers: new Set(),
+        dispatch(event) {
+          const synthetic = /^(?:before|after)/.test(type);
+          if (!synthetic && !EventListener.trigger(event.target, 'before' + type)) return;
+          const handlers = Array.from(entry.handlers);
+          for (const callback of handlers) {
+            if (callback.call(event.target, event) === false) {
+              event.preventDefault();
+              return;
+            }
+          }
+          if (!synthetic) EventListener.trigger(event.target, 'after' + type);
+        },
+      };
+      events.set(type, entry);
+      target.addEventListener(type, entry.dispatch, false);
     }
-
-    commonUtils.each(HANDLER_LIST, function (handler) {
-      if (!handler) {
-        return;
-      }
-
-      if (handler.call(target, e) === false) {
-        BEFORE_RESULT = false;
-        return BEFORE_RESULT;
-      }
-    });
-
-    if (!hasAutoTrigger) {
-      EventListener.trigger(target, 'after' + type);
-    }
-  };
-
-var EventListener = {
-  addEvent: function (target, type, handler) {
-    var hasHandler = true,
-      eventCache = null;
-
-    if (!target.__kfe_eid) {
-      hasHandler = false;
-      target.__kfe_eid = generateId();
-      EVENT_LISTENER[target.__kfe_eid] = {};
-    }
-
-    eventCache = EVENT_LISTENER[target.__kfe_eid];
-
-    if (!eventCache[type]) {
-      hasHandler = false;
-      eventCache[type] = [];
-    }
-
-    eventCache[type].push(handler);
-
-    if (hasHandler) {
-      return;
-    }
-
-    target.addEventListener(type, EVENT_HANDLER, false);
+    entry.handlers.add(handler);
+    return () => EventListener.removeEvent(target, type, handler);
   },
 
-  trigger: function (target, type, e) {
-    e = e || KFEvent.createEvent(type, e);
+  removeEvent(target, type, handler) {
+    const events = listeners.get(target);
+    const entry = events?.get(type);
+    if (!entry) return;
+    entry.handlers.delete(handler);
+    if (!entry.handlers.size) {
+      target.removeEventListener(type, entry.dispatch, false);
+      events.delete(type);
+      if (!events.size) listeners.delete(target);
+    }
+  },
 
-    target.dispatchEvent(e);
+  trigger(target, type, event) {
+    const doc = target.ownerDocument ?? target;
+    const Event = doc.defaultView.Event;
+    return target.dispatchEvent(event || new Event(type, { bubbles: true, cancelable: true }));
   },
 };
-
-function generateId() {
-  return ++eid;
-}
 
 export default EventListener;

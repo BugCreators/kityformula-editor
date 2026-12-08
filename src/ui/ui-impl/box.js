@@ -2,478 +2,406 @@
  * Created by hn on 14-3-31.
  */
 
-import kity from '../../kity.js';
 import $$ from './ui-utils.js';
 import BOX_TYPE from './def/box-type.js';
 import ITEM_TYPE from './def/item-type.js';
 import Button from './button.js';
 import List from './list.js';
-
-var PREFIX = 'kf-editor-ui-',
-  SCROLL_STEP = 20,
-  Box = kity.createClass('Box', {
-    constructor: function (doc, options) {
-      this.options = options;
-      this.toolbar = null;
-      this.options.type = this.options.type || BOX_TYPE.DETACHED;
-
-      this.doc = doc;
-      this.itemPanels = null;
-
-      this.overlapButtonObject = null;
-      this.overlapIndex = -1;
-
-      this.element = this.createBox();
-      this.groupContainer = this.createGroupContainer();
-      this.itemGroups = this.createItemGroup();
-
-      this.mergeElement();
-    },
-
-    createBox: function () {
-      var boxNode = $$.ele(this.doc, 'div', {
-        className: PREFIX + 'box',
-      });
-
-      if ('width' in this.options) {
-        boxNode.style.width = this.options.width + 'px';
-      }
-
-      return boxNode;
-    },
-
-    setToolbar: function (toolbar) {
-      this.toolbar = toolbar;
-      if (this.overlapButtonObject) {
-        this.overlapButtonObject.setToolbar(toolbar);
-      }
-    },
-
-    updateSize: function () {
-      var containerBox = $$.getRectBox(this.toolbar.getContainer()),
-        diff = 30,
-        curBox = $$.getRectBox(this.element);
-
-      if (this.options.type === BOX_TYPE.DETACHED) {
-        if (curBox.bottom <= containerBox.bottom) {
-          this.element.scrollTop = 0;
-          return;
-        }
-
-        this.element.style.height =
-          curBox.height - (curBox.bottom - containerBox.bottom + diff) + 'px';
-      } else {
-        var panel = this.getCurrentItemPanel(),
-          panelRect = null;
-
-        panel.scrollTop = 0;
-
-        if (curBox.bottom <= containerBox.bottom) {
-          return;
-        }
-
-        panelRect = getRectBox(panel);
-
-        panel.style.height = containerBox.bottom - panelRect.top - diff + 'px';
-      }
-    },
-
-    initEvent: function () {
-      var className = '.' + PREFIX + 'box-item',
-        _self = this;
-
-      $$.delegate(this.groupContainer, className, 'mousedown', function (e) {
-        e.preventDefault();
-
-        if (e.button !== 0) {
-          return;
-        }
-
-        _self.onselectHandler && _self.onselectHandler(this.getAttribute('data-value'));
-      });
-
-      $$.on(this.element, 'mousedown', function (e) {
-        e.stopPropagation();
-        e.preventDefault();
-      });
-
-      $$.on(this.element, 'wheel', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (e.deltaY !== 0) {
-          _self.scroll(-e.deltaY);
-        }
-      });
-    },
-
-    getNode: function () {
-      return this.element;
-    },
-
-    setSelectHandler: function (onselectHandler) {
-      this.onselectHandler = onselectHandler;
-    },
-
-    scroll: function (delta) {
-      // down
-      if (delta < 0) {
-        this.scrollDown();
-      } else {
-        this.scrollUp();
-        this.element.scrollTop -= 20;
-      }
-    },
-
-    scrollDown: function () {
-      if (this.options.type === BOX_TYPE.DETACHED) {
-        this.element.scrollTop += SCROLL_STEP;
-      } else {
-        this.getCurrentItemPanel().scrollTop += SCROLL_STEP;
-      }
-    },
-
-    scrollUp: function () {
-      if (this.options.type === BOX_TYPE.DETACHED) {
-        this.element.scrollTop -= SCROLL_STEP;
-      } else {
-        this.getCurrentItemPanel().scrollTop -= SCROLL_STEP;
-      }
-    },
-
-    setChangeHandler: function (changeHandler) {
-      this.onchangeHandler = changeHandler;
-    },
-
-    onchangeHandler: function () {},
-
-    createGroupContainer: function () {
-      return $$.ele(this.doc, 'div', {
-        className: PREFIX + 'box-container',
-      });
-    },
-
-    getPositionInfo: function () {
-      return $$.getRectBox(this.element);
-    },
-
-    createItemGroup: function () {
-      var itemGroup = this.createGroup();
-
-      switch (this.options.type) {
-        case BOX_TYPE.DETACHED:
-          return itemGroup.items[0];
-
-        case BOX_TYPE.OVERLAP:
-          return this.createOverlapGroup(itemGroup);
-      }
-
-      return null;
-    },
-
-    enable: function () {
-      if (this.overlapButtonObject) {
-        this.overlapButtonObject.enable();
-      }
-    },
-
-    disable: function () {
-      if (this.overlapButtonObject) {
-        this.overlapButtonObject.disable();
-      }
-    },
-
-    hide: function () {
-      this.overlapButtonObject && this.overlapButtonObject.hideMount();
-    },
-
-    getOverlapContent: function () {
-      // 只有重叠式才可以获取重叠内容
-      if (this.options.type !== BOX_TYPE.OVERLAP) {
-        return null;
-      }
-
-      return this.options.group[this.overlapIndex].items;
-    },
-
-    createOverlapGroup: function (itemGroup) {
-      var classifyList = itemGroup.title,
-        _self = this,
-        overlapContainer = createOverlapContainer(this.doc),
-        overlapButtonObject = createOverlapButton(this.doc, {
-          fixOffset: this.options.fixOffset,
-        }),
-        overlapListObject = createOverlapList(this.doc, {
-          // width: 150,
-          items: classifyList,
-        }),
-        wrapNode = $$.ele(this.doc, 'div', {
-          className: PREFIX + 'wrap-group',
-        });
-
-      this.overlapButtonObject = overlapButtonObject;
-
-      // 组合选择组件
-      overlapButtonObject.mount(overlapListObject);
-
-      overlapButtonObject.initEvent();
-      overlapListObject.initEvent();
-
-      // 合并box的内容
-      kity.Utils.each(itemGroup.items, function (itemArr, index) {
-        var itemWrapNode = wrapNode.cloneNode(false);
-
-        kity.Utils.each(itemArr, function (item) {
-          itemWrapNode.appendChild(item);
-        });
-
-        itemGroup.items[index] = itemWrapNode;
-      });
-
-      this.itemPanels = itemGroup.items;
-
-      // 切换面板处理器
-      overlapListObject.setSelectHandler(function (index, oldIndex) {
-        _self.overlapIndex = index;
-
-        overlapButtonObject.setLabel(classifyList[index]);
-        overlapButtonObject.hideMount();
-
-        // 切换内容
-        itemGroup.items[oldIndex].style.display = 'none';
-        itemGroup.items[index].style.display = 'block';
-
-        if (index !== oldIndex) {
-          _self.updateSize();
-        }
-
-        _self.onchangeHandler(index);
-      });
-
-      overlapContainer.appendChild(overlapButtonObject.getNode());
-
-      kity.Utils.each(itemGroup.items, function (group, index) {
-        if (index > 0) {
-          group.style.display = 'none';
-        }
-
-        overlapContainer.appendChild(group);
-      });
-
-      overlapListObject.select(0);
-
-      return [overlapContainer];
-    },
-
-    getCurrentItemPanel: function () {
-      return this.itemPanels[this.overlapIndex];
-    },
-
-    // 获取group的list列表, 该类表满足box的group参数格式
-    getGroupList: function () {
-      var lists = [];
-
-      kity.Utils.each(this.options.group, function (group) {
-        lists.push(group.title);
-      });
-
-      return {
-        width: 150,
-        items: lists,
-      };
-    },
-
-    createGroup: function () {
-      var doc = this.doc,
-        itemGroup = [],
-        result = {
-          title: [],
-          items: [],
-        },
-        groupNode = null,
-        groupTitle = null,
-        itemType = BOX_TYPE.DETACHED === this.options.type ? ITEM_TYPE.BIG : ITEM_TYPE.SMALL,
-        itemContainer = null;
-
-      groupNode = $$.ele(this.doc, 'div', {
-        className: PREFIX + 'box-group',
-      });
-
-      itemContainer = groupNode.cloneNode(false);
-      itemContainer.className = PREFIX + 'box-group-item-container';
-
-      kity.Utils.each(this.options.group, function (group) {
-        result.title.push(group.title || '');
-        itemGroup = [];
-
-        kity.Utils.each(group.items, function (item) {
-          groupNode = groupNode.cloneNode(false);
-          itemContainer = itemContainer.cloneNode(false);
-
-          groupTitle = $$.ele(doc, 'div', {
-            className: PREFIX + 'box-group-title',
-            content: item.title,
-          });
-
-          groupNode.appendChild(groupTitle);
-          groupNode.appendChild(itemContainer);
-
-          kity.Utils.each(createItems(doc, item.content, itemType), function (boxItem) {
-            boxItem.appendTo(itemContainer);
-          });
-
-          itemGroup.push(groupNode);
-        });
-
-        result.items.push(itemGroup);
-      });
-
-      return result;
-    },
-
-    mergeElement: function () {
-      var groupContainer = this.groupContainer;
-
-      this.element.appendChild(groupContainer);
-
-      kity.Utils.each(this.itemGroups, function (group) {
-        groupContainer.appendChild(group);
-      });
-    },
-
-    mountTo: function (container) {
-      container.appendChild(this.element);
-    },
-
-    appendTo: function (container) {
-      container.appendChild(this.element);
-    },
-  }),
-  BoxItem = kity.createClass('BoxItem', {
-    constructor: function (type, doc, options) {
-      this.type = type;
-      this.doc = doc;
-      this.options = options;
-
-      this.element = this.createItem();
-
-      // 项的label是可选的
-      this.labelNode = this.createLabel();
-      this.contentNode = this.createContent();
-
-      this.mergeElement();
-    },
-
-    getNode: function () {
-      return this.element;
-    },
-
-    createItem: function () {
-      var itemNode = $$.ele(this.doc, 'div', {
-        className: PREFIX + 'box-item',
-      });
-
-      return itemNode;
-    },
-
-    createLabel: function () {
-      var labelNode = null;
-
-      if (!('label' in this.options)) {
+const PREFIX = 'kf-editor-ui-';
+const SCROLL_STEP = 20;
+class Box {
+  constructor(doc, options) {
+    this.options = options;
+    this.toolbar = null;
+    this.options.type = this.options.type || BOX_TYPE.DETACHED;
+    this.doc = doc;
+    this.itemPanels = null;
+    this.overlapButtonObject = null;
+    this.overlapIndex = -1;
+    this.element = this.createBox();
+    this.groupContainer = this.createGroupContainer();
+    this.itemGroups = this.createItemGroup();
+    this.mergeElement();
+  }
+
+  createBox() {
+    const boxNode = $$.ele(this.doc, 'div', {
+      className: PREFIX + 'box',
+    });
+    if ('width' in this.options) {
+      boxNode.style.width = this.options.width + 'px';
+    }
+    return boxNode;
+  }
+
+  setToolbar(toolbar) {
+    this.toolbar = toolbar;
+    if (this.overlapButtonObject) {
+      this.overlapButtonObject.setToolbar(toolbar);
+    }
+  }
+
+  updateSize() {
+    const containerBox = $$.getRectBox(this.toolbar.getContainer());
+    const diff = 30;
+    const curBox = $$.getRectBox(this.element);
+    if (this.options.type === BOX_TYPE.DETACHED) {
+      if (curBox.bottom <= containerBox.bottom) {
+        this.element.scrollTop = 0;
         return;
       }
-
-      labelNode = $$.ele(this.doc, 'div', {
-        className: PREFIX + 'box-item-label',
-        content: this.options.label,
-      });
-
-      return labelNode;
-    },
-
-    getContent: function () {},
-
-    createContent: function () {
-      switch (this.type) {
-        case ITEM_TYPE.BIG:
-          return this.createBigContent();
-
-        case ITEM_TYPE.SMALL:
-          return this.createSmallContent();
+      this.element.style.height =
+        curBox.height - (curBox.bottom - containerBox.bottom + diff) + 'px';
+    } else {
+      const panel = this.getCurrentItemPanel();
+      let panelRect = null;
+      panel.scrollTop = 0;
+      if (curBox.bottom <= containerBox.bottom) {
+        return;
       }
-    },
+      panelRect = getRectBox(panel);
+      panel.style.height = containerBox.bottom - panelRect.top - diff + 'px';
+    }
+  }
 
-    createBigContent: function () {
-      var doc = this.doc,
-        contentNode = $$.ele(doc, 'div', {
-          className: PREFIX + 'box-item-content',
-        }),
-        cls = PREFIX + 'box-item-val',
-        tmpContent = this.options.item,
-        tmpNode = null;
-
-      tmpNode = $$.ele(doc, 'div', {
-        className: cls,
-      });
-
-      if (tmpContent.img) {
-        var styleStr = getStyleByData(tmpContent);
-        tmpNode.innerHTML = '<div class="' + PREFIX + 'item-image" style="' + styleStr + '"></div>';
-      } else {
-        tmpNode.classList.add(PREFIX + 'box-item-text');
-        tmpNode.textContent = tmpContent.text ?? tmpContent.val;
+  initEvent() {
+    const className = '.' + PREFIX + 'box-item';
+    $$.delegate(this.groupContainer, className, 'mousedown', (e, item) => {
+      e.preventDefault();
+      if (e.button !== 0) {
+        return;
       }
-      // 附加属性到项的根节点上
-      this.element.setAttribute('data-value', tmpContent.val);
-
-      contentNode.appendChild(tmpNode);
-
-      return contentNode;
-    },
-
-    createSmallContent: function () {
-      var doc = this.doc,
-        contentNode = $$.ele(doc, 'div', {
-          className: PREFIX + 'box-item-content',
-        }),
-        cls = PREFIX + 'box-item-val',
-        tmpContent = this.options,
-        tmpNode = null;
-
-      tmpNode = $$.ele(doc, 'div', {
-        className: cls,
-      });
-
-      tmpNode.style.background = 'url( ' + tmpContent.img + ' )';
-      tmpNode.style.backgroundPosition = -tmpContent.pos.x + 'px ' + -tmpContent.pos.y + 'px';
-      // 附加属性到项的根节点上
-      this.element.setAttribute('data-value', tmpContent.key);
-
-      contentNode.appendChild(tmpNode);
-
-      return contentNode;
-    },
-
-    mergeElement: function () {
-      if (this.labelNode) {
-        this.element.appendChild(this.labelNode);
+      this.onselectHandler?.(item.getAttribute('data-value'));
+    });
+    $$.on(this.element, 'mousedown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    $$.on(this.element, 'wheel', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.deltaY !== 0) {
+        this.scroll(-e.deltaY);
       }
+    });
+  }
 
-      this.element.appendChild(this.contentNode);
-    },
+  getNode() {
+    return this.element;
+  }
 
-    appendTo: function (container) {
-      container.appendChild(this.element);
-    },
-  });
+  setSelectHandler(onselectHandler) {
+    this.onselectHandler = onselectHandler;
+  }
 
+  scroll(delta) {
+    // down
+    if (delta < 0) {
+      this.scrollDown();
+    } else {
+      this.scrollUp();
+      this.element.scrollTop -= 20;
+    }
+  }
+
+  scrollDown() {
+    if (this.options.type === BOX_TYPE.DETACHED) {
+      this.element.scrollTop += SCROLL_STEP;
+    } else {
+      this.getCurrentItemPanel().scrollTop += SCROLL_STEP;
+    }
+  }
+
+  scrollUp() {
+    if (this.options.type === BOX_TYPE.DETACHED) {
+      this.element.scrollTop -= SCROLL_STEP;
+    } else {
+      this.getCurrentItemPanel().scrollTop -= SCROLL_STEP;
+    }
+  }
+
+  setChangeHandler(changeHandler) {
+    this.onchangeHandler = changeHandler;
+  }
+
+  onchangeHandler() {}
+
+  createGroupContainer() {
+    return $$.ele(this.doc, 'div', {
+      className: PREFIX + 'box-container',
+    });
+  }
+
+  getPositionInfo() {
+    return $$.getRectBox(this.element);
+  }
+
+  createItemGroup() {
+    const itemGroup = this.createGroup();
+    switch (this.options.type) {
+      case BOX_TYPE.DETACHED:
+        return itemGroup.items[0];
+      case BOX_TYPE.OVERLAP:
+        return this.createOverlapGroup(itemGroup);
+    }
+    return null;
+  }
+
+  enable() {
+    if (this.overlapButtonObject) {
+      this.overlapButtonObject.enable();
+    }
+  }
+
+  disable() {
+    if (this.overlapButtonObject) {
+      this.overlapButtonObject.disable();
+    }
+  }
+
+  hide() {
+    this.overlapButtonObject && this.overlapButtonObject.hideMount();
+  }
+
+  getOverlapContent() {
+    // 只有重叠式才可以获取重叠内容
+    if (this.options.type !== BOX_TYPE.OVERLAP) {
+      return null;
+    }
+    return this.options.group[this.overlapIndex].items;
+  }
+
+  createOverlapGroup(itemGroup) {
+    const classifyList = itemGroup.title;
+    const overlapContainer = createOverlapContainer(this.doc);
+    const overlapButtonObject = createOverlapButton(this.doc, {
+      fixOffset: this.options.fixOffset,
+    });
+    const overlapListObject = createOverlapList(this.doc, {
+      // width: 150,
+      items: classifyList,
+    });
+    const wrapNode = $$.ele(this.doc, 'div', {
+      className: PREFIX + 'wrap-group',
+    });
+    this.overlapButtonObject = overlapButtonObject;
+
+    // 组合选择组件
+    overlapButtonObject.mount(overlapListObject);
+    overlapButtonObject.initEvent();
+    overlapListObject.initEvent();
+
+    // 合并box的内容
+    itemGroup.items.forEach((itemArr, index) => {
+      const itemWrapNode = wrapNode.cloneNode(false);
+      itemArr.forEach((item) => {
+        itemWrapNode.appendChild(item);
+      });
+      itemGroup.items[index] = itemWrapNode;
+    });
+    this.itemPanels = itemGroup.items;
+
+    // 切换面板处理器
+    overlapListObject.setSelectHandler((index, oldIndex) => {
+      this.overlapIndex = index;
+      overlapButtonObject.setLabel(classifyList[index]);
+      overlapButtonObject.hideMount();
+
+      // 切换内容
+      itemGroup.items[oldIndex].style.display = 'none';
+      itemGroup.items[index].style.display = 'block';
+      if (index !== oldIndex) {
+        this.updateSize();
+      }
+      this.onchangeHandler(index);
+    });
+    overlapContainer.appendChild(overlapButtonObject.getNode());
+    itemGroup.items.forEach((group, index) => {
+      if (index > 0) {
+        group.style.display = 'none';
+      }
+      overlapContainer.appendChild(group);
+    });
+    overlapListObject.select(0);
+    return [overlapContainer];
+  }
+
+  getCurrentItemPanel() {
+    return this.itemPanels[this.overlapIndex];
+  }
+
+  // 获取group的list列表, 该类表满足box的group参数格式
+  getGroupList() {
+    const lists = [];
+    this.options.group.forEach((group) => {
+      lists.push(group.title);
+    });
+    return {
+      width: 150,
+      items: lists,
+    };
+  }
+
+  createGroup() {
+    const doc = this.doc;
+    let itemGroup = [];
+    const result = {
+      title: [],
+      items: [],
+    };
+    let groupNode = null;
+    let groupTitle = null;
+    const itemType = BOX_TYPE.DETACHED === this.options.type ? ITEM_TYPE.BIG : ITEM_TYPE.SMALL;
+    let itemContainer = null;
+    groupNode = $$.ele(this.doc, 'div', {
+      className: PREFIX + 'box-group',
+    });
+    itemContainer = groupNode.cloneNode(false);
+    itemContainer.className = PREFIX + 'box-group-item-container';
+    this.options.group.forEach((group) => {
+      result.title.push(group.title || '');
+      itemGroup = [];
+      group.items.forEach((item) => {
+        groupNode = groupNode.cloneNode(false);
+        itemContainer = itemContainer.cloneNode(false);
+        groupTitle = $$.ele(doc, 'div', {
+          className: PREFIX + 'box-group-title',
+          content: item.title,
+        });
+        groupNode.appendChild(groupTitle);
+        groupNode.appendChild(itemContainer);
+        createItems(doc, item.content, itemType).forEach((boxItem) => {
+          boxItem.appendTo(itemContainer);
+        });
+        itemGroup.push(groupNode);
+      });
+      result.items.push(itemGroup);
+    });
+    return result;
+  }
+
+  mergeElement() {
+    const groupContainer = this.groupContainer;
+    this.element.appendChild(groupContainer);
+    this.itemGroups.forEach((group) => {
+      groupContainer.appendChild(group);
+    });
+  }
+
+  mountTo(container) {
+    container.appendChild(this.element);
+  }
+
+  appendTo(container) {
+    container.appendChild(this.element);
+  }
+}
+class BoxItem {
+  constructor(type, doc, options) {
+    this.type = type;
+    this.doc = doc;
+    this.options = options;
+    this.element = this.createItem();
+
+    // 项的label是可选的
+    this.labelNode = this.createLabel();
+    this.contentNode = this.createContent();
+    this.mergeElement();
+  }
+
+  getNode() {
+    return this.element;
+  }
+
+  createItem() {
+    const itemNode = $$.ele(this.doc, 'div', {
+      className: PREFIX + 'box-item',
+    });
+    return itemNode;
+  }
+
+  createLabel() {
+    let labelNode = null;
+    if (!('label' in this.options)) {
+      return;
+    }
+    labelNode = $$.ele(this.doc, 'div', {
+      className: PREFIX + 'box-item-label',
+      content: this.options.label,
+    });
+    return labelNode;
+  }
+
+  getContent() {}
+
+  createContent() {
+    switch (this.type) {
+      case ITEM_TYPE.BIG:
+        return this.createBigContent();
+      case ITEM_TYPE.SMALL:
+        return this.createSmallContent();
+    }
+  }
+
+  createBigContent() {
+    const doc = this.doc;
+    const contentNode = $$.ele(doc, 'div', {
+      className: PREFIX + 'box-item-content',
+    });
+    const cls = PREFIX + 'box-item-val';
+    const tmpContent = this.options.item;
+    let tmpNode = null;
+    tmpNode = $$.ele(doc, 'div', {
+      className: cls,
+    });
+    if (tmpContent.img) {
+      const styleStr = getStyleByData(tmpContent);
+      tmpNode.innerHTML = '<div class="' + PREFIX + 'item-image" style="' + styleStr + '"></div>';
+    } else {
+      tmpNode.classList.add(PREFIX + 'box-item-text');
+      tmpNode.textContent = tmpContent.text ?? tmpContent.val;
+    }
+    // 附加属性到项的根节点上
+    this.element.setAttribute('data-value', tmpContent.val);
+    contentNode.appendChild(tmpNode);
+    return contentNode;
+  }
+
+  createSmallContent() {
+    const doc = this.doc;
+    const contentNode = $$.ele(doc, 'div', {
+      className: PREFIX + 'box-item-content',
+    });
+    const cls = PREFIX + 'box-item-val';
+    const tmpContent = this.options;
+    let tmpNode = null;
+    tmpNode = $$.ele(doc, 'div', {
+      className: cls,
+    });
+    tmpNode.style.background = 'url( ' + tmpContent.img + ' )';
+    tmpNode.style.backgroundPosition = -tmpContent.pos.x + 'px ' + -tmpContent.pos.y + 'px';
+    // 附加属性到项的根节点上
+    this.element.setAttribute('data-value', tmpContent.key);
+    contentNode.appendChild(tmpNode);
+    return contentNode;
+  }
+
+  mergeElement() {
+    if (this.labelNode) {
+      this.element.appendChild(this.labelNode);
+    }
+    this.element.appendChild(this.contentNode);
+  }
+
+  appendTo(container) {
+    container.appendChild(this.element);
+  }
+}
 function createItems(doc, group, type) {
-  var items = [];
-
-  kity.Utils.each(group, function (itemVal) {
+  const items = [];
+  group.forEach((itemVal) => {
     items.push(new BoxItem(type, doc, itemVal));
   });
-
   return items;
 }
 
@@ -483,7 +411,6 @@ function createOverlapContainer(doc) {
     className: PREFIX + 'overlap-container',
   });
 }
-
 function createOverlapButton(doc, options) {
   return new Button(doc, {
     className: 'overlap-button',
@@ -491,27 +418,21 @@ function createOverlapButton(doc, options) {
     fixOffset: options.fixOffset,
   });
 }
-
 function createOverlapList(doc, list) {
   return new List(doc, list);
 }
-
 function getRectBox(node) {
   return node.getBoundingClientRect();
 }
-
 function getStyleByData(data) {
   // background
-  var style = 'background: url( ' + data.img + ' ) no-repeat ';
-
+  let style = 'background: url( ' + data.img + ' ) no-repeat ';
   style += -data.pos.x + 'px ';
   style += -data.pos.y + 'px;';
 
   // width height
   style += ' width: ' + data.size.width + 'px;';
   style += ' height: ' + data.size.height + 'px;';
-
   return style;
 }
-
 export default Box;

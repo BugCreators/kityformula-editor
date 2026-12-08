@@ -1,11 +1,7 @@
 import kf, { expressionRegistry } from '../kf.js';
 import { Parser } from 'kityformula-parser';
 import kity from '../kity.js';
-import { localize } from '../i18n.js';
-import elementType from '../ui/ui-impl/def/ele-type.js';
-
 const toolbarEntries = [];
-
 export function registerFormula({ command, operandCount, layout, toolbar }) {
   if (typeof command !== 'string' || !/^[A-Za-z]+$/.test(command)) {
     throw new TypeError('A formula command must contain only ASCII letters, without a backslash.');
@@ -16,14 +12,12 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
   if (toolbar && !toolbar.label) {
     throw new TypeError('A formula toolbar entry requires a label.');
   }
-
   const latex = '\\' + command;
   // The legacy assembler treats node names containing "text" as text leaves.
   const name = command.replaceAll('text', 'Text');
   const typeName = name[0].toUpperCase() + name.slice(1);
   const constructorName = typeName + 'Expression';
   const parser = Parser.use('latex');
-
   if (
     command === 'placeholder' ||
     expressionRegistry.has(constructorName) ||
@@ -31,7 +25,6 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
   ) {
     throw new Error('Formula command already registered: ' + latex);
   }
-
   class FormulaOperator extends kf.Operator {
     constructor() {
       super(typeName);
@@ -47,16 +40,15 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
     }
   }
 
-  // The legacy assembler invokes the expression constructor with Function.prototype.apply.
-  function FormulaExpression(...operands) {
-    kf.CompoundExpression.call(this);
-    operands.forEach((operand, index) => this.setOperand(operand, index));
-    this.setFlag(typeName);
-    this.setOperator(new FormulaOperator());
-    this.__KityClassName = constructorName;
+  class FormulaExpression extends kf.CompoundExpression {
+    constructor(...operands) {
+      super();
+      operands.forEach((operand, index) => this.setOperand(operand, index));
+      this.setFlag(typeName);
+      this.setOperator(new FormulaOperator());
+      this.__KityClassName = constructorName;
+    }
   }
-  Object.setPrototypeOf(FormulaExpression.prototype, kf.CompoundExpression.prototype);
-
   parser.expand({
     parse: {
       [command]: {
@@ -79,7 +71,6 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
     },
   });
   expressionRegistry.register(constructorName, FormulaExpression);
-
   if (toolbar) {
     toolbarEntries.push({
       ...toolbar,
@@ -87,44 +78,18 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
     });
   }
 }
-
-export function getFormulaToolbarElements(locale) {
-  return toolbarEntries.map(({ label, icon, preview, template }) => {
-    const title = localize(label, locale);
-    return {
-      type: elementType.DRAPDOWN_BOX,
-      options: {
-        button: { label: title, icon },
-        box: {
-          width: 332,
-          group: [
-            {
-              title,
-              items: [
-                {
-                  title,
-                  content: [
-                    {
-                      item: { ...preview, val: template, text: title },
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      },
-    };
-  });
+export function getFormulaToolbarEntries() {
+  return toolbarEntries.slice();
 }
-
 function asEditableGroup(operand) {
   if (operand.name === 'combination') {
     return operand;
   }
-  return { name: 'combination', operand: [operand] };
+  return {
+    name: 'combination',
+    operand: [operand],
+  };
 }
-
 function isUnknownCommand(parser, latex) {
   try {
     const { operand } = parser.parse(latex).tree;

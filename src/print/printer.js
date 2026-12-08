@@ -2,77 +2,63 @@
  * 打印服务
  */
 
-import kity from '../kity.js';
-
-export default kity.createClass('Printer', {
-  constructor: function (kfEditor) {
+export default class Printer {
+  constructor(kfEditor) {
     this.kfEditor = kfEditor;
-
     this.initServices();
-
     this.initCommands();
-  },
+  }
 
-  initServices: function () {
+  initServices() {
     this.kfEditor.registerService('print.image', this, {
       printImage: this.printImage,
     });
-  },
+  }
 
-  initCommands: function () {
+  initCommands() {
     this.kfEditor.registerCommand('get.image.data', this, this.getImageData);
-  },
+  }
 
-  printImage: function () {
-    var formula = this.kfEditor.requestService('render.get.paper');
-
+  printImage() {
+    const formula = this.kfEditor.requestService('render.get.paper');
     this._formatCanvas();
-
-    formula.toPNG(function (dataUrl) {
+    formula.toPNG((dataUrl) => {
       document.body.innerHTML = '<img style="background: red;" src="' + dataUrl + '">';
     });
-
     this._restoreCanvas();
-  },
+  }
 
-  getImageData: function (cb) {
-    var canvas = this.kfEditor.requestService('render.get.canvas'),
-      formula = this.kfEditor.requestService('render.get.paper');
-
+  getImageData(cb) {
+    const canvas = this.kfEditor.requestService('render.get.canvas');
+    const formula = this.kfEditor.requestService('render.get.paper');
     this._formatCanvas();
-
-    formula.toPNG(function (dataUrl) {
+    formula.toPNG((dataUrl) => {
       cb({
         width: canvas.width,
         height: canvas.height,
         img: dataUrl,
       });
     });
-
     this._restoreCanvas();
-  },
+  }
 
-  _formatCanvas: function () {
-    var canvas = this.kfEditor.requestService('render.get.canvas'),
-      rect = canvas.container.getRenderBox();
-
+  _formatCanvas() {
+    const canvas = this.kfEditor.requestService('render.get.canvas');
+    const rect = canvas.container.getRenderBox();
     canvas.node.setAttribute('width', rect.width);
     canvas.node.setAttribute('height', rect.height);
-
     this.kfEditor.requestService('render.clear.canvas.transform');
     this.kfEditor.requestService('control.cursor.hide');
     this.kfEditor.requestService('render.clear.select');
-  },
+  }
 
-  _restoreCanvas: function () {
-    var canvas = this.kfEditor.requestService('render.get.canvas');
-
+  _restoreCanvas() {
+    const canvas = this.kfEditor.requestService('render.get.canvas');
     canvas.node.setAttribute('width', '100%');
     canvas.node.setAttribute('height', '100%');
-
     this.kfEditor.requestService('render.revert.canvas.transform');
     if (this.kfEditor.requestService('syntax.has.cursor.info')) {
       this.kfEditor.requestService('control.reselect');
     }
-  },
-});
+  }
+}

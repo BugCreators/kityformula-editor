@@ -16,11 +16,18 @@ const files = [
   'kityformula-editor.all.js',
   'kityformula-editor.all.min.js',
   'kityformula-editor.css',
+  'kityformula-editor.core.js',
+  'kityformula-editor.core.all.js',
+  'kityformula-editor.core.all.min.js',
   ...vendorAssets.map((asset) => asset.fileName),
 ];
 
 for (const file of await readdir(join(dist, 'assets'))) {
   if (file.endsWith('.png')) files.push(join('assets', file));
+}
+
+for (const file of await readdir(join(dist, 'chunks'))) {
+  files.push(join('chunks', file));
 }
 
 for (const file of files) {

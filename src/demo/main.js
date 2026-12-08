@@ -18,7 +18,7 @@ async function start() {
     resource: { path: new URL(base + 'resource/', document.baseURI).href },
   });
 
-  const editor = await new Promise((resolve) => factory.ready(resolve));
+  const editor = await factory.whenReady;
   editor.execCommand('render', '\\placeholder');
   editor.execCommand('focus');
   container.editor = editor;

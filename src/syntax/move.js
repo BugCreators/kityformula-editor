@@ -2,43 +2,38 @@
  * 光标移动控制
  */
 
-import kity from '../kity.js';
 import { locateGrid } from './grid.js';
-
-var DIRECTION = {
+const DIRECTION = {
   LEFT: 'left',
   RIGHT: 'right',
 };
-
-export default kity.createClass('MoveComponent', {
-  constructor: function (parentComponent, kfEditor) {
+export default class MoveComponent {
+  constructor(parentComponent, kfEditor) {
     this.parentComponent = parentComponent;
     this.kfEditor = kfEditor;
-  },
+  }
 
-  leftMove: function () {
-    var cursorInfo = this.parentComponent.getCursorRecord();
-
+  leftMove() {
+    let cursorInfo = this.parentComponent.getCursorRecord();
     cursorInfo = updateCursorGoLeft.call(this, cursorInfo);
 
     // cursorInfo 为null则不用处理
     if (cursorInfo) {
       this.parentComponent.updateCursor(cursorInfo);
     }
-  },
+  }
 
-  rightMove: function () {
-    var cursorInfo = this.parentComponent.getCursorRecord();
-
+  rightMove() {
+    let cursorInfo = this.parentComponent.getCursorRecord();
     cursorInfo = updateCursorGoRight.call(this, cursorInfo);
 
     // cursorInfo 为null则不用处理
     if (cursorInfo) {
       this.parentComponent.updateCursor(cursorInfo);
     }
-  },
+  }
 
-  moveBetweenCells: function (key, backward) {
+  moveBetweenCells(key, backward) {
     const syntax = this.parentComponent;
     if (!syntax.hasCursorInfo()) return false;
     const cursor = syntax.getCursorRecord();
@@ -51,7 +46,6 @@ export default kity.createClass('MoveComponent', {
     const step = key === 'Tab' ? (backward ? -1 : 1) : key === 'ArrowUp' ? -columns : columns;
     const target = operand[index + step];
     if (!target) return key !== 'Tab';
-
     const placeholder = target.operand.length === 1 && target.operand[0]?.name === 'placeholder';
     const offset =
       key === 'Tab'
@@ -61,25 +55,21 @@ export default kity.createClass('MoveComponent', {
         : Math.min(cursor.startOffset, target.operand.length);
     syntax.updateCursor(target.attr.id, placeholder ? 0 : offset, placeholder ? 1 : offset);
     return true;
-  },
-});
-
+  }
+}
 function updateCursorGoLeft(cursorInfo) {
-  var prevGroupNode = null,
-    syntaxComponent = this.parentComponent,
-    containerInfo = null;
-
+  let prevGroupNode = null;
+  const syntaxComponent = this.parentComponent;
+  let containerInfo = null;
   containerInfo = syntaxComponent.getGroupContent(cursorInfo.groupId);
 
   // 当前处于占位符中
   if (syntaxComponent.isSelectPlaceholder()) {
     return locateOuterIndex(this, containerInfo.content[cursorInfo.startOffset], DIRECTION.LEFT);
   }
-
   if (cursorInfo.startOffset === cursorInfo.endOffset) {
     if (cursorInfo.startOffset > 0) {
       prevGroupNode = containerInfo.content[cursorInfo.startOffset - 1];
-
       if (isGroupNode(prevGroupNode)) {
         cursorInfo = locateIndex(this, prevGroupNode, DIRECTION.LEFT);
       } else {
@@ -100,22 +90,18 @@ function updateCursorGoLeft(cursorInfo) {
     // 收缩
     cursorInfo.endOffset = cursorInfo.startOffset;
   }
-
   return cursorInfo;
 }
-
 function updateCursorGoRight(cursorInfo) {
-  var nextGroupNode = null,
-    syntaxComponent = this.parentComponent,
-    containerInfo = null;
-
+  let nextGroupNode = null;
+  const syntaxComponent = this.parentComponent;
+  let containerInfo = null;
   containerInfo = syntaxComponent.getGroupContent(cursorInfo.groupId);
 
   // 当前处于占位符中
   if (syntaxComponent.isSelectPlaceholder()) {
     return locateOuterIndex(this, containerInfo.content[cursorInfo.startOffset], DIRECTION.RIGHT);
   }
-
   if (cursorInfo.startOffset === cursorInfo.endOffset) {
     if (cursorInfo.startOffset < containerInfo.content.length) {
       nextGroupNode = containerInfo.content[cursorInfo.startOffset];
@@ -141,7 +127,6 @@ function updateCursorGoRight(cursorInfo) {
     // 收缩
     cursorInfo.startOffset = cursorInfo.endOffset;
   }
-
   return cursorInfo;
 }
 
@@ -152,11 +137,9 @@ function locateIndex(moveComponent, groupNode, dir) {
   switch (dir) {
     case DIRECTION.LEFT:
       return locateLeftIndex(moveComponent, groupNode);
-
     case DIRECTION.RIGHT:
       return locateRightIndex(moveComponent, groupNode);
   }
-
   throw new Error('undefined move direction!');
 }
 
@@ -167,24 +150,20 @@ function locateOuterIndex(moveComponent, groupNode, dir) {
   switch (dir) {
     case DIRECTION.LEFT:
       return locateOuterLeftIndex(moveComponent, groupNode);
-
     case DIRECTION.RIGHT:
       return locateOuterRightIndex(moveComponent, groupNode);
   }
-
   throw new Error('undefined move direction!');
 }
 
 // 左移内部定位
 function locateLeftIndex(moveComponent, groupNode) {
-  var syntaxComponent = moveComponent.parentComponent,
-    groupInfo = null,
-    groupElement = null;
-
+  const syntaxComponent = moveComponent.parentComponent;
+  let groupInfo = null;
+  let groupElement = null;
   if (isPlaceholderNode(groupNode) || isEmptyNode(groupNode)) {
     return locateOuterLeftIndex(moveComponent, groupNode);
   }
-
   if (isGroupNode(groupNode)) {
     groupInfo = syntaxComponent.getGroupContent(groupNode.id);
     // 容器内部中末尾的元素
@@ -210,7 +189,6 @@ function locateLeftIndex(moveComponent, groupNode) {
       } else if (isContainerNode(groupElement) && groupInfo.content.length === 1) {
         return locateLeftIndex(moveComponent, groupElement);
       }
-
       return {
         groupId: groupNode.id,
         startOffset: groupInfo.content.length,
@@ -227,11 +205,9 @@ function locateLeftIndex(moveComponent, groupNode) {
         groupInfo = syntaxComponent.getGroupContent(groupElement.id);
         groupElement = groupInfo.content[groupInfo.content.length - 1];
       }
-
       if (isEmptyNode(groupElement)) {
         return locateOuterLeftIndex(moveComponent, groupElement);
       }
-
       if (isPlaceholderNode(groupElement)) {
         return {
           groupId: groupElement.id,
@@ -239,26 +215,20 @@ function locateLeftIndex(moveComponent, groupNode) {
           endOffset: groupInfo.content.length,
         };
       }
-
       return locateLeftIndex(moveComponent, groupElement);
     }
   }
-
   return null;
 }
 
 // 左移外部定位
 function locateOuterLeftIndex(moveComponent, groupNode) {
-  var kfEditor = moveComponent.kfEditor,
-    outerGroupInfo = null;
-
-  // 根容器， 不用再跳出
+  const kfEditor = moveComponent.kfEditor;
+  let outerGroupInfo = null; // 根容器， 不用再跳出
   if (isRootNode(groupNode)) {
     return null;
   }
-
   outerGroupInfo = kfEditor.requestService('position.get.parent.info', groupNode);
-
   while (outerGroupInfo.index === 0) {
     if (isRootNode(outerGroupInfo.group.groupObj)) {
       return {
@@ -276,7 +246,6 @@ function locateOuterLeftIndex(moveComponent, groupNode) {
         endOffset: 0,
       };
     }
-
     outerGroupInfo = kfEditor.requestService(
       'position.get.parent.info',
       outerGroupInfo.group.groupObj,
@@ -291,18 +260,15 @@ function locateOuterLeftIndex(moveComponent, groupNode) {
       endOffset: outerGroupInfo.index,
     };
   }
-
   groupNode = outerGroupInfo.group.content[outerGroupInfo.index - 1];
 
   // 定位到的组是一个容器， 则定位到容器尾部
   if (isGroupNode(groupNode)) {
     return locateLeftIndex(moveComponent, groupNode);
   }
-
   if (isEmptyNode(groupNode)) {
     return locateOuterLeftIndex(moveComponent, groupNode);
   }
-
   return {
     groupId: outerGroupInfo.group.id,
     startOffset: outerGroupInfo.index,
@@ -312,10 +278,9 @@ function locateOuterLeftIndex(moveComponent, groupNode) {
 
 // 右移内部定位
 function locateRightIndex(moveComponent, groupNode) {
-  var syntaxComponent = moveComponent.parentComponent,
-    groupInfo = null,
-    groupElement = null;
-
+  const syntaxComponent = moveComponent.parentComponent;
+  let groupInfo = null;
+  let groupElement = null;
   if (isGroupNode(groupNode)) {
     groupInfo = syntaxComponent.getGroupContent(groupNode.id);
     // 容器内部中末尾的元素
@@ -328,7 +293,6 @@ function locateRightIndex(moveComponent, groupNode) {
         // 递归处理
         return locateRightIndex(moveComponent, groupElement);
       }
-
       if (isPlaceholderNode(groupElement)) {
         return {
           groupId: groupNode.id,
@@ -336,7 +300,6 @@ function locateRightIndex(moveComponent, groupNode) {
           endOffset: 1,
         };
       }
-
       return {
         groupId: groupNode.id,
         startOffset: 0,
@@ -368,22 +331,18 @@ function locateRightIndex(moveComponent, groupNode) {
       }
     }
   }
-
   return null;
 }
 
 // 右移外部定位
 function locateOuterRightIndex(moveComponent, groupNode) {
-  var kfEditor = moveComponent.kfEditor,
-    syntaxComponent = moveComponent.parentComponent,
-    outerGroupInfo = null,
-    groupInfo = null;
-
-  // 根容器， 不用再跳出
+  const kfEditor = moveComponent.kfEditor;
+  const syntaxComponent = moveComponent.parentComponent;
+  let outerGroupInfo = null;
+  let groupInfo = null; // 根容器， 不用再跳出
   if (isRootNode(groupNode)) {
     return null;
   }
-
   outerGroupInfo = kfEditor.requestService('position.get.parent.info', groupNode);
 
   // 仍然需要回溯
@@ -404,13 +363,11 @@ function locateOuterRightIndex(moveComponent, groupNode) {
         endOffset: outerGroupInfo.group.content.length,
       };
     }
-
     outerGroupInfo = kfEditor.requestService(
       'position.get.parent.info',
       outerGroupInfo.group.groupObj,
     );
   }
-
   groupNode = outerGroupInfo.group.content[outerGroupInfo.index + 1];
 
   // 空节点处理
@@ -430,38 +387,31 @@ function locateOuterRightIndex(moveComponent, groupNode) {
         endOffset: 1,
       };
     }
-
     return {
       groupId: groupNode.id,
       startOffset: 0,
       endOffset: 0,
     };
   }
-
   return {
     groupId: outerGroupInfo.group.id,
     startOffset: outerGroupInfo.index + 1,
     endOffset: outerGroupInfo.index + 1,
   };
 }
-
 function isRootNode(node) {
   return !!node.getAttribute('data-root');
 }
-
 function isContainerNode(node) {
   return node.getAttribute('data-type') === 'kf-editor-group';
 }
-
 function isGroupNode(node) {
-  var dataType = node.getAttribute('data-type');
+  const dataType = node.getAttribute('data-type');
   return dataType === 'kf-editor-group' || dataType === 'kf-editor-virtual-group';
 }
-
 function isPlaceholderNode(node) {
   return node.getAttribute('data-flag') === 'Placeholder';
 }
-
 function isEmptyNode(node) {
   return node.getAttribute('data-flag') === 'Empty';
 }
