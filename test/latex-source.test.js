@@ -1,21 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { runInNewContext } from 'node:vm';
 import { parseLatexSource, serializeLatexSource } from '../src/parse/latex-source.js';
 
-const window = { kf: {} };
-runInNewContext(
-  await readFile(new URL('../public/lib/kity-formula-parser.all.min.js', import.meta.url), 'utf8'),
-  { window },
-);
-globalThis.window = {
-  kity: {},
-  kf: { Operator: class {}, CompoundExpression: class {}, Expression: class {}, ...window.kf },
-};
-const { installEnvironmentSupport } = await import('../src/kf-ext/environment.js');
-const parser = window.kf.Parser.use('latex');
-installEnvironmentSupport(parser);
+import { Parser } from 'kityformula-parser';
+import { installEnvironmentSyntax } from '../src/parse/environment.js';
+
+const parser = Parser.use('latex');
+installEnvironmentSyntax(parser);
 parser.expand({
   parse: {
     placeholder: {

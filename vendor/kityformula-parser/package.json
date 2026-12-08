@@ -1,0 +1,13 @@
+{
+  "name": "kityformula-parser",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./kityformula-parser.js",
+  "module": "./kityformula-parser.js",
+  "exports": {
+    ".": {
+      "import": "./kityformula-parser.js"
+    }
+  },
+  "license": "MIT"
+}

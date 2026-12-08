@@ -2,7 +2,7 @@
  * 公式扩展接口
  */
 
-import kf from '../kf.js';
+import kf, { expressionRegistry } from '../kf.js';
 import extensionConfig from './def.js';
 import PlaceholderExpression from './expression/placeholder.js';
 
@@ -10,7 +10,7 @@ var SELECT_COLOR = extensionConfig.selectColor,
   ALL_SELECT_COLOR = extensionConfig.allSelectColor;
 
 function ext(parser) {
-  kf.PlaceholderExpression = PlaceholderExpression;
+  expressionRegistry.register('PlaceholderExpression', PlaceholderExpression);
 
   kf.Expression.prototype.select = function () {
     this.box.fill(SELECT_COLOR);

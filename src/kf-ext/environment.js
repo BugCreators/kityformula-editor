@@ -1,6 +1,6 @@
-import kf from '../kf.js';
+import kf, { expressionRegistry } from '../kf.js';
 import kity from '../kity.js';
-import { serializeEnvironment } from '../parse/latex-source.js';
+import { installEnvironmentSyntax } from '../parse/environment.js';
 
 const fences = { cases: ['{'], pmatrix: ['(', ')'], bmatrix: ['[', ']'], vmatrix: ['|', '|'] };
 const unitToPixels = { pt: 4 / 3, px: 1, em: 50, ex: 25, mm: 96 / 25.4, cm: 96 / 2.54, in: 96 };
@@ -149,38 +149,7 @@ Object.assign(SourceLiteralExpression.prototype, {
 });
 
 export function installEnvironmentSupport(parser) {
-  kf.SourceLiteralExpression = SourceLiteralExpression;
-  kf.EnvironmentExpression = EnvironmentExpression;
-  parser.expand({
-    parse: {
-      kitysource: {
-        name: 'encoded-source',
-        type: 2,
-        sign: false,
-        handler(info, _processed, remaining) {
-          info.operand = [remaining.shift()];
-          delete info.handler;
-          return info;
-        },
-      },
-    },
-    reverse: {
-      'source-literal': function () {
-        return this.raw;
-      },
-      environment: function (operands) {
-        return serializeEnvironment(operands, this);
-      },
-      brackets: ([left, right, content]) => {
-        const delimit = (value) => {
-          const symbol = value.trim();
-          return symbol === '{' || symbol === '}' ? '\\' + symbol : symbol;
-        };
-        // The parser creates one combination for the contents of every \left...\right pair.
-        return '\\left' + delimit(left) + content.slice(1, -1) + '\\right' + delimit(right);
-      },
-      dfrac: (operands) => '\\dfrac' + operands.join(''),
-      tfrac: (operands) => '\\tfrac' + operands.join(''),
-    },
-  });
+  expressionRegistry.register('SourceLiteralExpression', SourceLiteralExpression);
+  expressionRegistry.register('EnvironmentExpression', EnvironmentExpression);
+  installEnvironmentSyntax(parser);
 }

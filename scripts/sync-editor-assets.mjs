@@ -1,6 +1,8 @@
 import { copyFile, mkdir, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { vendorAssets } from './vendor-assets.mjs';
 
 const [, , destinationDirectory] = process.argv;
 if (!destinationDirectory) {
@@ -11,19 +13,14 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const target = resolve(destinationDirectory);
 const files = [
   'kityformula-editor.js',
+  'kityformula-editor.all.js',
+  'kityformula-editor.all.min.js',
   'kityformula-editor.css',
-  'lib/kitygraph.all.min.js',
-  'lib/kity-formula-render.all.min.js',
-  'lib/kity-formula-parser.all.min.js',
+  ...vendorAssets.map((asset) => asset.fileName),
 ];
 
-for (const [directory, suffix] of [
-  ['assets', '.png'],
-  ['resource', '.woff'],
-]) {
-  for (const file of await readdir(join(dist, directory))) {
-    if (file.endsWith(suffix)) files.push(join(directory, file));
-  }
+for (const file of await readdir(join(dist, 'assets'))) {
+  if (file.endsWith('.png')) files.push(join('assets', file));
 }
 
 for (const file of files) {

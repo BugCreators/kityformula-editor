@@ -3,10 +3,10 @@
  */
 
 import kity from '../kity.js';
-import kf from '../kf.js';
+import { Assembly } from 'kityformula-parser';
+import { expressionRegistry } from '../kf.js';
 
-var Assembly = kf.Assembly,
-  DEFAULT_OPTIONS = {
+var DEFAULT_OPTIONS = {
     autoresize: false,
     fontsize: 50,
     padding: [0],
@@ -40,7 +40,7 @@ var Assembly = kf.Assembly,
       var canvasContainer = this.kfEditor.requestService('ui.get.canvas.container'),
         Formula = this.kfEditor.getFormulaClass();
 
-      this.assembly = new Assembly(new Formula(canvasContainer, this.options));
+      this.assembly = new Assembly(new Formula(canvasContainer, this.options), expressionRegistry);
       this.formula = this.assembly.formula;
       this.setCanvasToCenter();
     },

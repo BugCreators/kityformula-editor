@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import vendorAssetPlugin from './scripts/vendor-assets.mjs';
 
 function libraryAssetFileName({ names }) {
   return names.includes('kityformula-editor.css') ? '[name].[ext]' : 'assets/[name]-[hash].[ext]';
@@ -6,6 +7,8 @@ function libraryAssetFileName({ names }) {
 
 export default defineConfig(({ mode }) => ({
   base: './',
+  publicDir: false,
+  plugins: [vendorAssetPlugin()],
   build: {
     target: 'chrome86',
     ...(mode === 'library'
@@ -17,6 +20,7 @@ export default defineConfig(({ mode }) => ({
             cssFileName: 'kityformula-editor',
           },
           rolldownOptions: {
+            external: ['kity', 'kityformula-render', 'kityformula-parser'],
             output: [
               { format: 'es', entryFileNames: 'kityformula-editor.js' },
               {
@@ -30,7 +34,15 @@ export default defineConfig(({ mode }) => ({
                 entryFileNames: 'kityformula-editor.all.js',
                 minify: 'dce-only',
               },
-            ].map((output) => ({ ...output, assetFileNames: libraryAssetFileName })),
+            ].map((output) => ({
+              ...output,
+              globals: {
+                kity: 'Kity',
+                'kityformula-render': 'KityFormulaRender',
+                'kityformula-parser': 'KityFormulaParser',
+              },
+              assetFileNames: libraryAssetFileName,
+            })),
           },
         }
       : {}),

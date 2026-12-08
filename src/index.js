@@ -1,7 +1,6 @@
 import '../assets/styles/base.css';
 import '../assets/styles/ui.css';
 import '../assets/styles/scrollbar.css';
-import kf from './kf.js';
 import KFEditor from './editor/editor.js';
 import EditorFactory from './editor/factory.js';
 import UI from './ui/ui.js';
@@ -23,8 +22,6 @@ KFEditor.registerComponents('position', Position);
 KFEditor.registerComponents('syntax', Syntax);
 KFEditor.registerComponents('control', Control);
 KFEditor.registerComponents('print', Print);
-
-kf.EditorFactory = EditorFactory;
 
 export { EditorFactory, registerFormula };
 export { vectorFormula } from './kf-ext/vector.js';

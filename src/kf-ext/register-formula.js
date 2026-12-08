@@ -1,4 +1,5 @@
-import kf from '../kf.js';
+import kf, { expressionRegistry } from '../kf.js';
+import { Parser } from 'kityformula-parser';
 import kity from '../kity.js';
 import { localize } from '../i18n.js';
 import elementType from '../ui/ui-impl/def/ele-type.js';
@@ -21,9 +22,13 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
   const name = command.replaceAll('text', 'Text');
   const typeName = name[0].toUpperCase() + name.slice(1);
   const constructorName = typeName + 'Expression';
-  const parser = kf.Parser.use('latex');
+  const parser = Parser.use('latex');
 
-  if (command === 'placeholder' || constructorName in kf || !isUnknownCommand(parser, latex)) {
+  if (
+    command === 'placeholder' ||
+    expressionRegistry.has(constructorName) ||
+    !isUnknownCommand(parser, latex)
+  ) {
     throw new Error('Formula command already registered: ' + latex);
   }
 
@@ -73,7 +78,7 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
       [name]: (operands) => latex + ' ' + operands.join(' '),
     },
   });
-  kf[constructorName] = FormulaExpression;
+  expressionRegistry.register(constructorName, FormulaExpression);
 
   if (toolbar) {
     toolbarEntries.push({

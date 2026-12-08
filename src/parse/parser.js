@@ -6,14 +6,14 @@ import kity from '../kity.js';
 import VGROUP_LIST from './vgroup-def.js';
 import GROUP_TYPE from '../def/group-type.js';
 import kf from '../kf.js';
+import { Parser as KFParser } from 'kityformula-parser';
 import sysconf from '../sysconf.js';
 import extension from '../kf-ext/extension.js';
 import { localize } from '../i18n.js';
 import { parseLatexSource, serializeLatexSource } from './latex-source.js';
 import { installEnvironmentSupport } from '../kf-ext/environment.js';
 
-var KFParser = kf.Parser,
-  CURSOR_CHAR = sysconf.cursorCharacter,
+var CURSOR_CHAR = sysconf.cursorCharacter,
   COMBINATION_NAME = 'combination',
   PID_PREFIX = '_kf_editor_',
   PID = 0;
