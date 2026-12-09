@@ -9,6 +9,15 @@ export default class CanvasViewport {
     return this.editor.getContainer();
   }
 
+  resize() {
+    const canvas = this.editor.requestService('render.get.canvas');
+    const width = canvas.getWidth();
+    const height = canvas.getHeight();
+    if (width <= 0 || height <= 0) return;
+    const { x, y } = canvas.getViewBox();
+    canvas.setViewBox(x, y, width, height);
+  }
+
   updateCanvasView() {
     const editor = this.editor;
     const canvas = editor.requestService('render.get.canvas');

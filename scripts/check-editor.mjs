@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { chromium } from 'playwright';
+import { checkVue } from './check-vue.mjs';
 
 const root = resolve('dist');
 const types = {
@@ -25,9 +26,22 @@ const server = createServer(async (request, response) => {
               kity: '/vendor/kity/kity.esm.js',
               'kityformula-render': '/vendor/kityformula-render/kityformula-render.js',
               'kityformula-parser': '/vendor/kityformula-parser/kityformula-parser.js',
+              vue: '/test-vue.js',
             },
           }) +
           '</script></head><body></body></html>',
+      );
+      return;
+    }
+    if (pathname === '/test-vue.js' || pathname === '/test-vue.global.js') {
+      response.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+      response.end(
+        await readFile(
+          resolve(
+            'node_modules/vue/dist',
+            pathname === '/test-vue.js' ? 'vue.esm-browser.prod.js' : 'vue.global.prod.js',
+          ),
+        ),
       );
       return;
     }
@@ -468,6 +482,7 @@ try {
   console.log(
     'PASS standalone core without UI CSS, initialization failure and cancellation during font loading',
   );
+  await checkVue(browser, origin);
   const demo = await browser.newPage();
   const errors = [];
   demo.on('pageerror', (error) => errors.push(error.message));

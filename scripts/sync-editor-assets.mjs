@@ -19,6 +19,10 @@ const files = [
   'kityformula-editor.core.js',
   'kityformula-editor.core.all.js',
   'kityformula-editor.core.all.min.js',
+  'kityformula-editor.vue.js',
+  'kityformula-editor.vue.css',
+  'kityformula-editor.vue.all.js',
+  'kityformula-editor.vue.all.min.js',
   ...vendorAssets.map((asset) => asset.fileName),
 ];
 

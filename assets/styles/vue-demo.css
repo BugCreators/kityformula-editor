@@ -1,0 +1,283 @@
+body {
+  margin: 0;
+  background: #f0f3f1;
+}
+
+.vue-demo {
+  max-width: 1520px;
+  padding: 28px 24px 16px;
+  margin: 0 auto;
+}
+
+.vue-demo-credit {
+  margin: 18px 0 0;
+  color: #7c8b84;
+  font:
+    11px / 1.5 system-ui,
+    sans-serif;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.vue-demo-credit span {
+  margin: 0 8px;
+}
+
+.vue-demo-unmounted {
+  padding: 120px 20px;
+  border: 1px solid #dce5df;
+  border-radius: 20px;
+  color: #23483c;
+  background: white;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+.vue-demo-unmounted > span {
+  font:
+    italic 60px Georgia,
+    serif;
+}
+
+.vue-demo-unmounted button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  color: white;
+  background: #25725a;
+  cursor: pointer;
+}
+
+.dialog-demo {
+  max-width: 760px;
+  padding: 100px 24px;
+  margin: auto;
+  color: #243d32;
+  font:
+    14px / 1.6 system-ui,
+    sans-serif;
+}
+
+.dialog-demo-eyebrow {
+  color: #7b8982;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.dialog-demo h1 {
+  margin: 10px 0;
+  font-size: 30px;
+}
+
+.dialog-demo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  margin: 24px 0;
+  background: #fff;
+}
+
+.dialog-demo-preview code {
+  overflow-wrap: anywhere;
+}
+
+.dialog-demo > button,
+.dialog-demo-footer button {
+  padding: 8px 22px;
+  border: 1px solid #247258;
+  border-radius: 6px;
+  color: white;
+  background: #247258;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dialog-demo-overlay {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 32px 12px;
+  overflow-y: auto;
+  background: #172a2259;
+  inset: 0;
+}
+
+.dialog-demo-modal {
+  display: flex;
+  width: min(921px, 100%);
+  min-width: 0;
+  max-height: calc(100vh - 64px);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 100px #10291d33;
+  font:
+    14px / 1.5 system-ui,
+    sans-serif;
+}
+
+.dialog-demo-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid #e7ede9;
+}
+
+.dialog-demo-header span {
+  color: #8a9d91;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.dialog-demo-header h2 {
+  margin: 3px 0 0;
+  color: #243d32;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dialog-demo-heading {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: 16px;
+}
+
+.dialog-demo-history {
+  display: flex;
+  gap: 8px;
+}
+
+.dialog-demo-history button {
+  padding: 5px 12px;
+  border: 1px solid #dce5df;
+  border-radius: 6px;
+  color: #476652;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dialog-demo-header > button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 5px;
+  color: #7b8982;
+  background: #f6f8f6;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.dialog-demo-history button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dialog-demo-body {
+  min-height: 0;
+  padding: 16px 24px 8px;
+  overflow-y: auto;
+}
+
+.dialog-demo-source {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  color: #243d32;
+}
+
+.dialog-demo-source textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 70px;
+  padding: 9px 12px;
+  border: 1px solid #cddcd2;
+  border-radius: 7px;
+  color: #243d32;
+  background: #f7faf8;
+  font:
+    14px / 1.7 Consolas,
+    monospace;
+  resize: vertical;
+}
+
+.dialog-demo-status {
+  margin: 8px 0 0;
+  color: #a33d2a;
+}
+
+.dialog-demo-footer {
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-top: 1px solid #e7ede9;
+}
+
+.dialog-demo-footer > span {
+  color: #63756a;
+  font-size: 12px;
+}
+
+.dialog-demo-footer > div {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.dialog-demo-footer .dialog-demo-cancel {
+  border-color: #dce5df;
+  color: #627269;
+  background: #fff;
+}
+
+.dialog-demo-footer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (width <= 680px) {
+  .dialog-demo-overlay {
+    padding: 12px;
+  }
+
+  .dialog-demo-modal {
+    max-height: calc(100vh - 24px);
+  }
+
+  .dialog-demo-body {
+    padding: 12px;
+  }
+
+  .dialog-demo-header,
+  .dialog-demo-footer {
+    padding: 12px 16px;
+  }
+
+  .dialog-demo-footer > span {
+    display: none;
+  }
+
+  .dialog-demo-footer {
+    justify-content: flex-end;
+  }
+}
+
+@media (width <= 720px) {
+  .vue-demo {
+    padding: 12px 10px;
+  }
+}

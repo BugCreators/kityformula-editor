@@ -193,7 +193,10 @@ export default class InputComponent {
     });
     this.kfEditor.listen(this.inputBox, 'focus', () => {
       this.kfEditor.setFocused(true);
-      if (this.inputBox.isTrusted) {
+      // A host render replaces the tree and clears the previous cursor.
+      if (!this.kfEditor.requestService('syntax.has.cursor.info')) {
+        this.focus();
+      } else if (this.inputBox.isTrusted) {
         this.kfEditor.requestService('control.reselect');
       }
     });

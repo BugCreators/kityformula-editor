@@ -1,31 +1,42 @@
 import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
 import vendorAssetPlugin from './scripts/vendor-assets.mjs';
 
 function libraryAssetFileName({ names }) {
-  return names.includes('kityformula-editor.css') ? '[name].[ext]' : 'assets/[name]-[hash].[ext]';
+  return names.some(
+    (name) => name === 'kityformula-editor.css' || name === 'kityformula-editor.vue.css',
+  )
+    ? '[name].[ext]'
+    : 'assets/[name]-[hash].[ext]';
 }
 
 export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: false,
-  plugins: [vendorAssetPlugin()],
+  plugins: [vendorAssetPlugin(), vue()],
   build: {
     target: 'chrome86',
-    ...(mode === 'library' || mode === 'standalone' || mode === 'core'
+    ...(mode === 'library' || mode === 'standalone' || mode === 'core' || mode === 'vue'
       ? {
           copyPublicDir: false,
           emptyOutDir: false,
           lib: {
             entry:
               mode === 'library'
-                ? { 'kityformula-editor': 'src/index.js', 'kityformula-editor.core': 'src/core.js' }
+                ? {
+                    'kityformula-editor': 'src/index.js',
+                    'kityformula-editor.core': 'src/core.js',
+                    'kityformula-editor.vue': 'src/vue/index.js',
+                  }
                 : mode === 'core'
                   ? 'src/core.js'
-                  : 'src/index.js',
-            cssFileName: 'kityformula-editor',
+                  : mode === 'vue'
+                    ? 'src/vue/standalone.js'
+                    : 'src/index.js',
+            cssFileName: mode === 'vue' ? 'kityformula-editor.vue' : 'kityformula-editor',
           },
           rolldownOptions: {
-            external: ['kity', 'kityformula-render', 'kityformula-parser'],
+            external: ['kity', 'kityformula-render', 'kityformula-parser', 'vue'],
             output: (mode === 'library'
               ? [
                   {
@@ -49,12 +60,12 @@ export default defineConfig(({ mode }) => ({
                 ]
             ).map((output) => ({
               ...output,
-              ...(mode === 'core'
+              ...(mode === 'core' || mode === 'vue'
                 ? {
-                    name: 'KityFormulaEditorCore',
+                    name: mode === 'core' ? 'KityFormulaEditorCore' : 'KityFormulaEditorVue',
                     entryFileNames: output.entryFileNames.replace(
                       'kityformula-editor',
-                      'kityformula-editor.core',
+                      'kityformula-editor.' + mode,
                     ),
                   }
                 : {}),
@@ -62,11 +73,21 @@ export default defineConfig(({ mode }) => ({
                 kity: 'Kity',
                 'kityformula-render': 'KityFormulaRender',
                 'kityformula-parser': 'KityFormulaParser',
+                vue: 'Vue',
               },
               assetFileNames: libraryAssetFileName,
             })),
           },
         }
-      : { rolldownOptions: { input: { index: 'index.html', core: 'examples/core.html' } } }),
+      : {
+          rolldownOptions: {
+            input: {
+              index: 'index.html',
+              core: 'examples/core.html',
+              vue: 'examples/vue.html',
+              'vue-dialog': 'examples/vue-dialog.html',
+            },
+          },
+        }),
   },
 }));

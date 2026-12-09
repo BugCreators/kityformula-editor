@@ -74,6 +74,7 @@ export function registerFormula({ command, operandCount, layout, toolbar }) {
   if (toolbar) {
     toolbarEntries.push({
       ...toolbar,
+      command,
       template: toolbar.template ?? latex + '{\\placeholder}'.repeat(operandCount),
     });
   }

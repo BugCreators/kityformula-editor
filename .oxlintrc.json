@@ -3,6 +3,16 @@
   "env": {
     "browser": true
   },
+  "overrides": [
+    {
+      "files": ["**/*.vue"],
+      "globals": {
+        "defineProps": "readonly",
+        "defineEmits": "readonly",
+        "defineExpose": "readonly"
+      }
+    }
+  ],
   "categories": {
     "correctness": "error"
   },
