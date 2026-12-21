@@ -63,7 +63,21 @@ test('preserves grid separators, empty cells, nested braces, and row spacing', (
   }
 });
 
+test('preserves unknown environments, including nested environments inside groups', () => {
+  for (const source of [
+    '\\frac{\\begin{foo}x\\end{foo}}{1}',
+    '\\begin{foo}a\\begin{bar}b\\end{bar}c\\end{foo}',
+    '\\begin{foo}x% \\end{foo}\ny\\end{foo}',
+  ]) {
+    const result = read(source);
+    assert.equal(result.source, source);
+    assert.deepEqual(result.unsupported, ['\\begin{foo}']);
+  }
+});
+
 test('detects invalid drafts before requesting a render', () => {
   assert.throws(() => read('\\frac{'), SyntaxError);
   assert.throws(() => read('\\begin{matrix}x\\end{cases}'), SyntaxError);
+  assert.throws(() => read('\\begin{foo}x'), SyntaxError);
+  assert.throws(() => read('\\begin{foo}\\begin{bar}x\\end{foo}\\end{bar}'), SyntaxError);
 });

@@ -37,6 +37,39 @@ function groupEnd(source, start, close = '}') {
   throw new SyntaxError('Unclosed LaTeX group.');
 }
 
+function environmentEnd(source, start, outerName) {
+  const stack = [outerName];
+  let index = start;
+  while (index < source.length) {
+    if (source[index] === '%') {
+      const newline = source.indexOf('\n', index);
+      index = newline < 0 ? source.length : newline + 1;
+      continue;
+    }
+    if (source[index] !== '\\') {
+      index += 1;
+      continue;
+    }
+    const match = tokenAt(control, source, index);
+    if (!match) throw new SyntaxError('Incomplete LaTeX command.');
+    index = control.lastIndex;
+    if (match[1] !== 'begin' && match[1] !== 'end') continue;
+    const name = tokenAt(argument, source, index);
+    if (!name) throw new SyntaxError('Expected a LaTeX environment name.');
+    index = argument.lastIndex;
+    if (match[1] === 'begin') {
+      stack.push(name[1]);
+      continue;
+    }
+    if (stack[stack.length - 1] !== name[1]) {
+      throw new SyntaxError('Unexpected end of environment ' + name[1] + '.');
+    }
+    stack.pop();
+    if (!stack.length) return index;
+  }
+  throw new SyntaxError('Unclosed LaTeX environment ' + outerName + '.');
+}
+
 function nextNonSpace(source, index) {
   while (/\s/.test(source[index] ?? '')) index += 1;
   return index;
@@ -169,11 +202,13 @@ export function parseLatexSource(parser, source, hasSymbol) {
         }
         if (!environments.has(kind)) {
           unsupported.add('\\begin{' + kind + '}');
+          index = environmentEnd(source, index, kind);
+          const raw = source.slice(start, index);
           return storeNode({
             name: 'source-literal',
             operand: [],
-            raw: source,
-            callFn: { setLiteral: [source] },
+            raw,
+            callFn: { setLiteral: [raw] },
           });
         }
         let columns = '';
@@ -227,7 +262,11 @@ export function parseLatexSource(parser, source, hasSymbol) {
           separated ? match[0] + ' ' : match[0],
           '\u00a0'.repeat(command === 'qquad' ? 8 : command === 'quad' ? 4 : 1),
         );
-      } else if (command === 'dfrac' || command === 'tfrac') {
+      } else if (
+        command === 'dfrac' ||
+        command === 'tfrac' ||
+        (command === 'frac' && source[nextNonSpace(source, index)] === '{')
+      ) {
         const open = nextNonSpace(source, index);
         const second = source[open] === '{' ? nextNonSpace(source, groupEnd(source, open)) : -1;
         if (source[second] !== '{') throw new SyntaxError('Expected two fraction arguments.');
@@ -238,7 +277,7 @@ export function parseLatexSource(parser, source, hasSymbol) {
         const fraction = restore(
           parser.parse('\\frac{' + numerator + '}{' + denominator + '}').tree,
         ).operand[0];
-        fraction.attr = { _reverse: command };
+        if (command !== 'frac') fraction.attr = { _reverse: command };
         latex += storeNode(fraction);
       } else if (
         /^[A-Za-z]+$/.test(command) &&
