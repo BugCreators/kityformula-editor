@@ -22,24 +22,52 @@ export default class Printer {
   printImage() {
     const formula = this.kfEditor.requestService('render.get.paper');
     this._formatCanvas();
-    formula.toPNG((dataUrl) => {
-      document.body.innerHTML = '<img style="background: red;" src="' + dataUrl + '">';
-    });
-    this._restoreCanvas();
+    let callbackStarted = false;
+    try {
+      formula.toPNG((dataUrl) => {
+        callbackStarted = true;
+        let link;
+        try {
+          const document = formula.node.ownerDocument;
+          link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = 'formula.png';
+          link.hidden = true;
+          document.body.appendChild(link);
+          link.click();
+        } finally {
+          link?.remove();
+          this._restoreCanvas();
+        }
+      });
+    } catch (error) {
+      if (!callbackStarted) this._restoreCanvas();
+      throw error;
+    }
   }
 
   getImageData(cb) {
     const canvas = this.kfEditor.requestService('render.get.canvas');
     const formula = this.kfEditor.requestService('render.get.paper');
     this._formatCanvas();
-    formula.toPNG((dataUrl) => {
-      cb({
-        width: canvas.width,
-        height: canvas.height,
-        img: dataUrl,
+    let callbackStarted = false;
+    try {
+      formula.toPNG((dataUrl) => {
+        callbackStarted = true;
+        try {
+          cb({
+            width: canvas.width,
+            height: canvas.height,
+            img: dataUrl,
+          });
+        } finally {
+          this._restoreCanvas();
+        }
       });
-    });
-    this._restoreCanvas();
+    } catch (error) {
+      if (!callbackStarted) this._restoreCanvas();
+      throw error;
+    }
   }
 
   _formatCanvas() {
