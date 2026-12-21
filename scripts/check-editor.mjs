@@ -127,6 +127,15 @@ try {
         // Simulate a controlled UI reflecting a sourcechange through v-model.
         if (core.isReady()) core.render(source);
       });
+      document.testLegacy.registerFormula({
+        command: 'qlxssguard',
+        operandCount: 1,
+        layout([operand], { expression }) {
+          operand.translate(0, 0);
+          expression.updateBoxSize();
+        },
+        toolbar: { label: '<img src=x onerror=window.__toolbarXss=1>' },
+      });
       const factory = document.testLegacy.EditorFactory.create(host('legacy'));
       document.testFactory = factory;
       await Promise.all([core.whenReady, factory.whenReady]);
@@ -264,6 +273,43 @@ try {
     assert.ok(toolbar.panelUpdated.includes('alpha'));
     assert.ok(toolbar.insertedFraction.includes('frac'));
     assert.equal(toolbar.disabled, true);
+    const toolbarAccessibility = await page.evaluate(() => {
+      const host = document.getElementById('legacy');
+      const label = '<img src=x onerror=window.__toolbarXss=1>';
+      const matching = [...host.querySelectorAll('.kf-editor-ui-box-group-title')].find(
+        (element) => element.textContent === label,
+      );
+      const button = host.querySelector('.kf-editor-ui-button[role="button"]');
+      return {
+        safeLabel: !!matching && host.querySelectorAll('img').length === 0,
+        noExecution: window.__toolbarXss !== 1,
+        role: button?.getAttribute('role'),
+        tabindex: button?.getAttribute('tabindex'),
+        ariaDisabled: button?.getAttribute('aria-disabled'),
+      };
+    });
+    assert.deepEqual(toolbarAccessibility, {
+      safeLabel: true,
+      noExecution: true,
+      role: 'button',
+      tabindex: '0',
+      ariaDisabled: 'true',
+    });
+    const downloadPromise = page.waitForEvent('download');
+    await page.evaluate(() => {
+      const editor = document.testFactory.editor;
+      editor.focus();
+      editor.render('export');
+    });
+    await page.keyboard.press('Control+s');
+    const download = await downloadPromise;
+    const exportState = await page.evaluate(() => ({
+      hostContent: document.querySelector('#core > span')?.textContent,
+      svg: document.getElementById('legacy').querySelectorAll('svg').length,
+    }));
+    assert.equal(download.suggestedFilename(), 'formula.png');
+    assert.equal(exportState.hostContent, 'Host content');
+    assert.equal(exportState.svg, 1);
     const literal = await page.evaluate(() => {
       const editor = document.testEditor;
       const source = String.fromCharCode(92) + 'text{甲 乙}';
