@@ -266,8 +266,8 @@ class Box {
         itemContainer = itemContainer.cloneNode(false);
         groupTitle = $$.ele(doc, 'div', {
           className: PREFIX + 'box-group-title',
-          content: item.title,
         });
+        groupTitle.textContent = String(item.title ?? '');
         groupNode.appendChild(groupTitle);
         groupNode.appendChild(itemContainer);
         createItems(doc, item.content, itemType).forEach((boxItem) => {
@@ -327,8 +327,8 @@ class BoxItem {
     }
     labelNode = $$.ele(this.doc, 'div', {
       className: PREFIX + 'box-item-label',
-      content: this.options.label,
     });
+    labelNode.textContent = String(this.options.label ?? '');
     return labelNode;
   }
 

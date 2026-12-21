@@ -5,6 +5,7 @@
 import $$ from './ui-utils.js';
 const PREFIX = 'kf-editor-ui-';
 const LIST_OFFSET = 7;
+let buttonId = 0;
 const DEFAULT_OPTIONS = {
   iconSize: {
     w: 32,
@@ -26,6 +27,7 @@ class Button {
     this.doc = doc;
     this.element = this.createButton();
     this.disabled = true;
+    this.element.setAttribute('aria-disabled', 'true');
 
     // 挂载的对象
     this.mountElement = null;
@@ -34,6 +36,8 @@ class Button {
     this.sign = this.createSign();
     this.mountPoint = this.createMountPoint();
     this.mergeElement();
+    this.element.setAttribute('aria-controls', this.mountPoint.id);
+    this.setExpanded(false);
   }
 
   initEvent() {
@@ -50,8 +54,30 @@ class Button {
       if (this.disabled) {
         return;
       }
-      this.toggleSelect();
-      this.toggleMountElement();
+      this.toggle();
+    });
+    $$.on(this.element, 'keydown', (event) => {
+      if (event.key === 'Escape' && this.displayState) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.hide();
+        this.element.focus();
+        return;
+      }
+      if (
+        event.target !== this.element ||
+        this.disabled ||
+        !['Enter', ' ', 'ArrowDown'].includes(event.key)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'ArrowDown' && !this.displayState) {
+        this.show();
+      } else {
+        this.toggle();
+      }
     });
   }
 
@@ -68,11 +94,18 @@ class Button {
   }
 
   setLabel(labelText) {
-    let signText = '';
-    if (this.sign) {
-      signText = '<div class="' + PREFIX + 'button-sign"></div>';
-    }
-    this.label.innerHTML = labelText + signText;
+    const text = String(labelText ?? '');
+    this.label.querySelector('.' + PREFIX + 'button-span').textContent = text;
+    this.element.setAttribute('aria-label', text);
+  }
+
+  setExpanded(expanded) {
+    this.element.setAttribute('aria-expanded', String(expanded));
+  }
+
+  toggle() {
+    this.toggleSelect();
+    this.toggleMountElement();
   }
 
   toggleSelect() {
@@ -99,6 +132,7 @@ class Button {
 
   showMount() {
     this.displayState = true;
+    this.setExpanded(true);
     this.mountPoint.style.display = 'block';
     if (this.fixOffset) {
       const elementRect = this.element.getBoundingClientRect();
@@ -118,6 +152,7 @@ class Button {
 
   hideMount() {
     this.displayState = false;
+    this.setExpanded(false);
     this.mountPoint.style.display = 'none';
   }
 
@@ -134,6 +169,10 @@ class Button {
     const buttonNode = $$.ele(this.doc, 'div', {
       className: PREFIX + 'button',
     });
+    buttonNode.setAttribute('role', 'button');
+    buttonNode.setAttribute('tabindex', '0');
+    buttonNode.setAttribute('aria-haspopup', 'true');
+    buttonNode.setAttribute('aria-expanded', 'false');
 
     // 附加className
     if (this.options.className) {
@@ -164,14 +203,14 @@ class Button {
   }
 
   createLabel() {
-    const leftNode = $$.ele(this.doc, 'span', {
-      className: PREFIX + 'button-span',
-      content: this.options.label,
-    });
     const labelNode = $$.ele(this.doc, 'div', {
       className: PREFIX + 'button-label',
-      content: leftNode.outerHTML,
     });
+    const textNode = $$.ele(this.doc, 'span', {
+      className: PREFIX + 'button-span',
+    });
+    textNode.textContent = this.options.label ?? '';
+    labelNode.appendChild(textNode);
     return labelNode;
   }
 
@@ -185,19 +224,23 @@ class Button {
   }
 
   createMountPoint() {
-    return $$.ele(this.doc, 'div', {
+    const mountPoint = $$.ele(this.doc, 'div', {
       className: PREFIX + 'button-mount-point',
     });
+    mountPoint.id = PREFIX + 'mount-' + ++buttonId;
+    return mountPoint;
   }
 
   disable() {
     this.disabled = true;
     $$.getClassList(this.element).remove(PREFIX + 'enabled');
+    this.element.setAttribute('aria-disabled', 'true');
   }
 
   enable() {
     this.disabled = false;
     $$.getClassList(this.element).add(PREFIX + 'enabled');
+    this.element.setAttribute('aria-disabled', 'false');
   }
 
   mergeElement() {
