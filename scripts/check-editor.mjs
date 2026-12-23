@@ -229,7 +229,7 @@ try {
         '\\ce{A + B \\xrightarrow[\\Delta]{H2O} C}',
         '\\ce{CH3COOH \\underset{\\lower{7mu}{\\Delta}}{\\overset{\\text{heat}}{\\longrightleftharpoons}} CH3COOCH3}',
         '\\pu{6.022e23 mol^{-1}}',
-        '\\begin{align*}a&=b\\\\c&=d\\end{align*}',
+        '\\begin{align}a&=b\\\\c&=d\\end{align}',
       ].map((source) => {
         const result = editor.execute('inspect.latex', source);
         editor.render(source);
@@ -564,6 +564,26 @@ try {
   await demo.waitForFunction(() => !document.getElementById('lifecycle').disabled);
   await demo.click('[data-insert="sqrt"]');
   assert.match(await demo.locator('#source').inputValue(), /\\sqrt/);
+  for (const [value, label] of [
+    ['fraction', '分式与根式'],
+    ['sum-integral', '求和与积分'],
+    ['binomial-product', '组合数与乘积'],
+    ['accents', '重音与粗体'],
+    ['reaction', '化学反应式'],
+    ['reaction-arrow', '带条件的反应箭头'],
+    ['equilibrium', '可逆反应'],
+    ['quantity', '科学计数与单位'],
+    ['aligned', '多行等式对齐（aligned）'],
+    ['align', '多行等式对齐（align）'],
+    ['gather', '多行公式居中（gather）'],
+    ['array', '增广矩阵（array）'],
+    ['cases', '分段函数（cases）'],
+  ]) {
+    await demo.selectOption('#formula-example', value);
+    await demo.click('#load-example');
+    assert.equal(await demo.locator('#status').innerText(), '已载入示例：' + label + '。');
+    assert.equal(await demo.locator('#canvas svg').count(), 1, value);
+  }
   await demo.click('#lifecycle');
   assert.equal(await demo.locator('#canvas svg').count(), 0);
   await demo.click('#lifecycle');

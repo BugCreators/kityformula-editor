@@ -289,6 +289,32 @@ export async function checkVue(browser, origin) {
   await demo.getByRole('button', { name: '全选', exact: true }).click();
   await demo.locator('[data-preset="radicals-0-0"]').click();
   assert.match(await demo.getByRole('textbox', { name: 'LaTeX 源码' }).inputValue(), /\\sqrt/);
+  await demo.locator('[data-category="presets"]').click();
+  for (const [category, id, source] of [
+    ['fractions', 'fractions-0-0', '\\frac'],
+    ['radicals', 'radicals-0-0', '\\sqrt'],
+    ['presets', 'sequences-natural-number-sum', '\\sum'],
+    ['presets', 'limits-derivatives-definite-integral', '\\int'],
+    ['presets', 'combinatorics-products-binomial-coefficient', '\\binom'],
+    ['presets', 'combinatorics-products-factorial-product', '\\prod'],
+    ['presets', 'accents-widehat', '\\widehat'],
+    ['presets', 'showcase-reaction', '\\ce'],
+    ['presets', 'showcase-reaction-arrow', '\\xrightarrow'],
+    ['presets', 'showcase-equilibrium', '\\ceequilibrium'],
+    ['presets', 'showcase-quantity', '\\pu'],
+    ['presets', 'matrices-aligned', '\\begin{aligned}'],
+    ['presets', 'matrices-align', '\\begin{align}'],
+    ['presets', 'matrices-gather', '\\begin{gather}'],
+    ['presets', 'matrices-array', '\\begin{array}'],
+    ['presets', 'matrices-cases', '\\begin{cases}'],
+  ]) {
+    await demo.locator('[data-category="' + category + '"]').click();
+    await demo.getByRole('button', { name: '全选', exact: true }).click();
+    await demo.locator('[data-preset="' + id + '"]').click();
+    const insertedSource = await demo.getByRole('textbox', { name: 'LaTeX 源码' }).inputValue();
+    assert.ok(insertedSource.includes(source), id + ': ' + insertedSource);
+    assert.equal(await demo.locator('.kf-vue-editor-canvas svg').count(), 1, id);
+  }
   await demo.getByRole('textbox', { name: 'LaTeX 源码' }).fill('demo');
   await demo.getByRole('button', { name: '应用源码' }).click();
   await demo.waitForFunction(() =>

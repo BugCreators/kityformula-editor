@@ -43,7 +43,7 @@ export function getPresetCategories(locale = 'zh_cn') {
       );
     }
   }
-  return [...categories, ...supplementalPresets(locale)];
+  return mergePresetCategories(categories, supplementalPresets(locale));
 }
 
 function convertGroup(id, label, glyph, section, groups) {

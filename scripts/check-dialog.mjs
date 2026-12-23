@@ -75,7 +75,7 @@ export async function checkDialog(page, format) {
   await page.addStyleTag({ url: '/kityformula-editor.vue.css' });
   const panel = page.locator('.kfd');
   await page.waitForFunction(() => document.testDialog.component.value.getEditor()?.isReady());
-  assert.equal(await panel.locator('[data-category]').count(), 24);
+  assert.equal(await panel.locator('[data-category]').count(), 17);
   assert.equal(await panel.getByRole('searchbox').count(), 0);
   assert.equal(await page.getByRole('tooltip').count(), 0);
   assert.equal(await page.locator('.kfd-preset-panel').count(), 0);
@@ -144,22 +144,14 @@ export async function checkDialog(page, format) {
   await page.keyboard.press('ArrowDown');
   assert.equal(await fraction.evaluate((element) => document.activeElement === element), true);
   await page.keyboard.press('ArrowDown');
-  assert.equal(
-    await page
-      .locator('[data-preset]')
-      .nth(3)
-      .evaluate((element) => document.activeElement === element),
-    true,
-  );
+  const rowBelow = page.locator('.kfd-preset:focus');
+  const rowBelowId = await rowBelow.getAttribute('data-preset');
+  assert.notEqual(rowBelowId, 'fractions-0-0');
+  assert.ok((await rowBelow.boundingBox()).y > (await fraction.boundingBox()).y);
   await page.keyboard.press('ArrowRight');
-  assert.equal(
-    await page
-      .locator('[data-preset]')
-      .nth(4)
-      .evaluate((element) => document.activeElement === element),
-    true,
-  );
+  assert.notEqual(await page.locator('.kfd-preset:focus').getAttribute('data-preset'), rowBelowId);
   await page.keyboard.press('ArrowLeft');
+  assert.equal(await page.locator('.kfd-preset:focus').getAttribute('data-preset'), rowBelowId);
   await page.keyboard.press('ArrowUp');
   assert.equal(await fraction.evaluate((element) => document.activeElement === element), true);
   await page.keyboard.press('End');
@@ -459,22 +451,26 @@ export async function checkDialogDemo(browser, origin) {
   );
   await dialog.getByRole('heading', { name: '编辑公式', exact: true }).hover();
   await page.locator('.kfd-preset-panel').waitFor({ state: 'detached' });
-  await dialog.locator('[data-category="accents"]').click();
-  await page.locator('[data-preset="accents-overrightarrow"]').hover();
+  await dialog.locator('[data-category="presets"]').click();
+  const accentPreset = page.locator('[data-preset="accents-overrightarrow"]');
+  await accentPreset.scrollIntoViewIfNeeded();
+  await accentPreset.hover();
   assert.equal(await dialog.getByRole('textbox', { name: 'LaTeX 源码' }).inputValue(), initial);
   await page.waitForFunction(() => document.querySelector('.kfd-preset-popover svg'));
   await checkPopover(page);
   assert.equal(await dialog.getByRole('tooltip').count(), 0, 'preview escapes modal overflow');
   await dialog.getByRole('heading', { name: '编辑公式', exact: true }).hover();
   assert.equal(await page.getByRole('tooltip').count(), 0);
-  await dialog.locator('[data-category="accents"]').hover();
-  await dialog.locator('[data-category="accents"]').focus();
-  await page.locator('[data-preset="accents-overrightarrow"]').hover();
+  await dialog.locator('[data-category="presets"]').hover();
+  await dialog.locator('[data-category="presets"]').focus();
+  await accentPreset.scrollIntoViewIfNeeded();
+  await accentPreset.hover();
   await checkPopover(page);
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('tooltip').count(), 0);
   assert.equal(await dialog.count(), 1);
-  await page.locator('[data-preset="accents-overrightarrow"]').focus();
+  await accentPreset.scrollIntoViewIfNeeded();
+  await accentPreset.focus();
   await checkPopover(page);
   await page.keyboard.press('Escape');
   assert.equal(await page.getByRole('tooltip').count(), 0);
@@ -522,7 +518,7 @@ export async function checkDialogDemo(browser, origin) {
   assert.equal(await source.inputValue(), 'confirmed');
   await source.fill('');
   assert.equal(await dialog.getByRole('button', { name: '确定', exact: true }).isEnabled(), false);
-  await dialog.locator('[data-category="accents"]').click();
+  await dialog.locator('[data-category="presets"]').click();
   await page.setViewportSize({ width: 390, height: 844 });
   const activeCategoryVisible = () =>
     page.waitForFunction(() => {
@@ -534,10 +530,10 @@ export async function checkDialogDemo(browser, origin) {
     });
   await activeCategoryVisible();
   assert.equal(
-    await dialog.locator('[data-category="accents"]').getAttribute('aria-selected'),
+    await dialog.locator('[data-category="presets"]').getAttribute('aria-selected'),
     'true',
   );
-  await dialog.locator('[data-category="accents"]').focus();
+  await dialog.locator('[data-category="presets"]').focus();
   await page.keyboard.press('End');
   await activeCategoryVisible();
   await page.keyboard.press('Home');
@@ -576,6 +572,67 @@ export async function checkDialogDemo(browser, origin) {
   );
   assert.deepEqual(errors, []);
   await page.close();
+  const formulaPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const formulaErrors = [];
+  formulaPage.on('pageerror', (error) => formulaErrors.push(error.message));
+  await formulaPage.goto(origin + '/examples/vue-dialog.html');
+  const formulaDialog = formulaPage.getByRole('dialog');
+  await formulaPage.waitForFunction(() =>
+    document.querySelector('.kfd .kf-vue-editor[aria-busy="false"]'),
+  );
+  const formulaSource = formulaDialog.getByRole('textbox', { name: 'LaTeX 源码' });
+  await formulaDialog.locator('[data-category="presets"]').click();
+  const presetGroups = formulaPage.locator('.kfd-preset-group');
+  const groupLabels = await presetGroups.evaluateAll((groups) =>
+    groups.map((group) => group.getAttribute('aria-label')),
+  );
+  assert.deepEqual(groupLabels.slice(-8), [
+    '矩阵与方程组',
+    '重音与向量',
+    '极限与导数',
+    '概率与统计',
+    '数列与求和',
+    '组合与连乘',
+    '解析几何',
+    '化学与单位',
+  ]);
+  const matrixGroup = presetGroups.filter({
+    has: formulaPage.getByRole('button', { name: '矩阵与方程组' }),
+  });
+  const matrixToggle = matrixGroup.locator('.kfd-preset-group-toggle');
+  const matrixGrid = matrixGroup.locator('.kfd-preset-grid');
+  assert.equal(await matrixToggle.getAttribute('aria-expanded'), 'true');
+  await matrixToggle.click();
+  assert.equal(await matrixToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await matrixGrid.isVisible(), false);
+  await matrixToggle.click();
+  assert.equal(await matrixGrid.isVisible(), true);
+  for (const [category, id, source] of [
+    ['fractions', 'fractions-0-0', '\\frac'],
+    ['radicals', 'radicals-0-0', '\\sqrt'],
+    ['presets', 'sequences-natural-number-sum', '\\sum'],
+    ['presets', 'limits-derivatives-definite-integral', '\\int'],
+    ['presets', 'combinatorics-products-binomial-coefficient', '\\binom'],
+    ['presets', 'combinatorics-products-factorial-product', '\\prod'],
+    ['presets', 'accents-widehat', '\\widehat'],
+    ['presets', 'showcase-reaction', '\\ce'],
+    ['presets', 'showcase-reaction-arrow', '\\xrightarrow'],
+    ['presets', 'showcase-equilibrium', '\\ceequilibrium'],
+    ['presets', 'showcase-quantity', '\\pu'],
+    ['presets', 'matrices-aligned', '\\begin{aligned}'],
+    ['presets', 'matrices-align', '\\begin{align}'],
+    ['presets', 'matrices-gather', '\\begin{gather}'],
+    ['presets', 'matrices-array', '\\begin{array}'],
+    ['presets', 'matrices-cases', '\\begin{cases}'],
+  ]) {
+    await formulaSource.fill('');
+    await formulaDialog.locator('[data-category="' + category + '"]').click();
+    await formulaPage.locator('[data-preset="' + id + '"]').click();
+    assert.ok((await formulaSource.inputValue()).includes(source), id);
+    assert.equal(await formulaDialog.locator('.kf-vue-editor-canvas svg').count(), 1, id);
+  }
+  assert.deepEqual(formulaErrors, []);
+  await formulaPage.close();
   const touchPage = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -585,7 +642,7 @@ export async function checkDialogDemo(browser, origin) {
   await touchPage.waitForFunction(() =>
     document.querySelector('.kfd .kf-vue-editor[aria-busy="false"]'),
   );
-  await touchPage.locator('[data-category="accents"]').tap();
+  await touchPage.locator('[data-category="presets"]').tap();
   await touchPage.locator('[data-preset="accents-overrightarrow"]').tap();
   assert.match(
     await touchPage.getByRole('textbox', { name: 'LaTeX 源码' }).inputValue(),

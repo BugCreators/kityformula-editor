@@ -11,6 +11,40 @@
     <main>
       <h1>自定义公式编辑界面</h1>
       <p>界面提供容器和操作按钮，核心负责公式渲染与编辑。</p>
+      <section aria-labelledby="formula-examples-title">
+        <h2 id="formula-examples-title">支持的公式示例</h2>
+        <div id="example-controls">
+          <label for="formula-example">
+            选择公式
+            <select id="formula-example" disabled>
+              <optgroup label="基础公式">
+                <option value="fraction">分式与根式</option>
+                <option value="sum-integral">求和与积分</option>
+                <option value="binomial-product">组合数与乘积</option>
+                <option value="accents">重音与粗体</option>
+              </optgroup>
+              <optgroup label="化学与单位">
+                <option value="reaction">化学反应式</option>
+                <option value="reaction-arrow">带条件的反应箭头</option>
+                <option value="equilibrium">可逆反应</option>
+                <option value="quantity">科学计数与单位</option>
+              </optgroup>
+              <optgroup label="矩阵与方程组">
+                <option value="aligned">多行等式对齐（aligned）</option>
+                <option value="align">多行等式对齐（align）</option>
+                <option value="gather">多行公式居中（gather）</option>
+                <option value="array">增广矩阵（array）</option>
+                <option value="cases">分段函数（cases）</option>
+              </optgroup>
+            </select>
+          </label>
+          <button id="load-example" type="button" disabled>载入并渲染</button>
+        </div>
+        <p class="example-hint">
+          对齐环境中使用 <code>&amp;</code> 标出列对齐位置，使用
+          <code>\\</code> 换行。化学式和单位命令支持常用语法子集。
+        </p>
+      </section>
       <div id="actions">
         <button data-insert="fraction" disabled>分数</button>
         <button data-insert="sqrt" disabled>根号</button>

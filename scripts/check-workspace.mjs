@@ -47,7 +47,7 @@ export async function checkWorkspace(page, format) {
       unique: new Set(all.map((item) => item.id)).size,
     };
   }, format);
-  assert.deepEqual(catalog, { count: 442, categories: 21, unique: 442 });
+  assert.deepEqual(catalog, { count: 446, categories: 14, unique: 446 });
   if (format === 'esm') {
     const merging = await page.evaluate(() => {
       const api = document.testWorkspaceApi;
@@ -89,7 +89,7 @@ export async function checkWorkspace(page, format) {
     });
   }
   await page.waitForFunction(() => document.testWorkspace.workspace.value.getEditor()?.isReady());
-  assert.equal(await page.locator('[data-category]').count(), 22);
+  assert.equal(await page.locator('[data-category]').count(), 15);
   if (format === 'esm') {
     const result = await page.evaluate(() => {
       const api = document.testWorkspaceApi;
@@ -153,8 +153,8 @@ export async function checkWorkspace(page, format) {
   await page.getByRole('button', { name: '全选', exact: true }).click();
   await page.locator('[data-preset="formula-workspacetest"]').click();
   await page.waitForFunction(() => document.testWorkspace.source.value.includes('\\workspacetest'));
-  await page.locator('[data-category="matrices"]').click();
-  await page.waitForFunction(() => document.querySelectorAll('.kfw-live-preview svg').length === 9);
+  await page.locator('[data-category="presets"]').click();
+  await page.waitForFunction(() => document.querySelector('.kfw-live-preview svg'));
   await page.getByRole('button', { name: '全选', exact: true }).click();
   await page.locator('[data-preset="matrices-pmatrix"]').click();
   await page.waitForFunction(() => document.testWorkspace.source.value.includes('pmatrix'));

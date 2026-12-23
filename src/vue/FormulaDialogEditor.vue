@@ -60,6 +60,7 @@ const popoverId = 'kfd-preview-' + getCurrentInstance().uid;
 const panelId = 'kfd-presets-' + getCurrentInstance().uid;
 const presetFocusId = ref('');
 const recentIds = ref([]);
+const collapsedGroups = ref(new Set());
 const draft = ref(props.modelValue);
 const failure = ref('');
 const notice = ref('');
@@ -82,13 +83,23 @@ const recentItems = computed(() =>
   recentIds.value.map((id) => allItems.value.find((item) => item.id === id)).filter(Boolean),
 );
 const navigation = computed(() => [{ id: 'recent', label: '最近使用' }, ...categories.value]);
-const activeItems = computed(() =>
-  activeId.value === 'recent'
-    ? recentItems.value
-    : (categories.value.find((category) => category.id === activeId.value)?.groups ?? []).flatMap(
-        (group) => group.items.map((item) => ({ ...item, group: group.label })),
-      ),
-);
+const activeGroups = computed(() => {
+  if (activeId.value === 'recent') {
+    const key = 'recent:recent-items';
+    return recentItems.value.length
+      ? [{ id: 'recent-items', key, label: '最近使用', items: recentItems.value }]
+      : [];
+  }
+
+  return (categories.value.find((category) => category.id === activeId.value)?.groups ?? [])
+    .filter((group) => group.items.length)
+    .map((group) => ({
+      ...group,
+      key: activeId.value + ':' + group.id,
+      items: group.items.map((item) => ({ ...item, group: group.label })),
+    }));
+});
+const activeItems = computed(() => activeGroups.value.flatMap((group) => group.items));
 const previewPreset = computed(
   () => activeItems.value.find((item) => item.id === previewId.value) ?? activeItems.value[0],
 );
@@ -181,6 +192,16 @@ function revealActiveCategory() {
 function refreshPresets() {
   registered.value = getFormulaPresetCategory(props.options.locale);
 }
+function toggleGroup(groupKey) {
+  const next = new Set(collapsedGroups.value);
+  if (next.has(groupKey)) next.delete(groupKey);
+  else next.add(groupKey);
+  collapsedGroups.value = next;
+  hidePreview();
+}
+function groupContentId(group) {
+  return panelId + '-group-' + group.key.replace(/[^\w-]/g, '-');
+}
 function selectCategory(id, anchor) {
   if (props.disabled) return;
   cancelClose();
@@ -225,7 +246,12 @@ function onPresetFocus(item, event) {
   const container = presetScroll.value;
   const bounds = container.getBoundingClientRect();
   const card = event.currentTarget.getBoundingClientRect();
-  if (card.top < bounds.top) container.scrollTop += card.top - bounds.top - 2;
+  const stickyTitle = [...container.querySelectorAll('.kfd-preset-group-title')].find((title) => {
+    const titleBounds = title.getBoundingClientRect();
+    return titleBounds.top <= bounds.top + 2 && titleBounds.bottom > bounds.top;
+  });
+  const topInset = stickyTitle?.getBoundingClientRect().height ?? 0;
+  if (card.top < bounds.top + topInset) container.scrollTop += card.top - bounds.top - topInset - 2;
   else if (card.bottom > bounds.bottom) container.scrollTop += card.bottom - bounds.bottom + 4;
   showPreview(item, event);
 }
@@ -302,7 +328,9 @@ function onPresetKeydown(event) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
   if (!keys.includes(event.key)) return;
-  const cards = [...presetScroll.value.querySelectorAll('.kfd-preset:enabled')];
+  const cards = [...presetScroll.value.querySelectorAll('.kfd-preset:enabled')].filter(
+    (card) => card.getClientRects().length,
+  );
   const index = cards.indexOf(event.currentTarget);
   let target = index;
   if (event.key === 'Home') target = 0;
@@ -535,37 +563,64 @@ defineExpose({
         role="region"
         :aria-label="activeLabel + '预设'"
       >
-        <div v-if="activeItems.length" class="kfd-preset-grid">
-          <button
-            v-for="item in activeItems"
-            :key="item.id"
-            type="button"
-            class="kfd-preset"
-            :class="{
-              'is-wide': item.preview?.width > 100,
-              'is-selected': item.id === previewPreset?.id,
-            }"
-            :disabled="disabled || !state.ready"
-            :tabindex="item.id === presetFocusId ? 0 : -1"
-            :data-preset="item.id"
-            :aria-label="'插入 ' + item.label"
-            :aria-describedby="previewAnchor && previewId === item.id ? popoverId : undefined"
-            @mousedown.prevent
-            @pointerenter="showPreview(item, $event)"
-            @pointerleave="onPresetLeave"
-            @focus="onPresetFocus(item, $event)"
-            @blur="hidePreview"
-            @keydown="onPresetKeydown"
-            @click="insertPreset(item)"
+        <div v-if="activeItems.length" class="kfd-preset-groups">
+          <section
+            v-for="group in activeGroups"
+            :key="group.id"
+            class="kfd-preset-group"
+            role="group"
+            :aria-label="group.label"
           >
-            <PresetPreview
-              :item="item"
-              :resource="options.resource"
-              :max-width="item.preview?.width > 100 ? 228 : 112"
-              :max-height="46"
-            />
-            <span class="kfd-preset-label">{{ item.label }}</span>
-          </button>
+            <h3 class="kfd-preset-group-title">
+              <button
+                type="button"
+                class="kfd-preset-group-toggle"
+                :aria-expanded="!collapsedGroups.has(group.key)"
+                :aria-controls="groupContentId(group)"
+                @mousedown.prevent
+                @click="toggleGroup(group.key)"
+              >
+                <span>{{ group.label }}</span>
+                <span class="kfd-preset-group-chevron" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div
+              v-show="!collapsedGroups.has(group.key)"
+              :id="groupContentId(group)"
+              class="kfd-preset-grid"
+            >
+              <button
+                v-for="item in group.items"
+                :key="item.id"
+                type="button"
+                class="kfd-preset"
+                :class="{
+                  'is-wide': item.preview?.width > 100,
+                  'is-selected': item.id === previewPreset?.id,
+                }"
+                :disabled="disabled || !state.ready"
+                :tabindex="item.id === presetFocusId ? 0 : -1"
+                :data-preset="item.id"
+                :aria-label="'插入 ' + item.label"
+                :aria-describedby="previewAnchor && previewId === item.id ? popoverId : undefined"
+                @mousedown.prevent
+                @pointerenter="showPreview(item, $event)"
+                @pointerleave="onPresetLeave"
+                @focus="onPresetFocus(item, $event)"
+                @blur="hidePreview"
+                @keydown="onPresetKeydown"
+                @click="insertPreset(item)"
+              >
+                <PresetPreview
+                  :item="item"
+                  :resource="options.resource"
+                  :max-width="item.preview?.width > 100 ? 228 : 112"
+                  :max-height="46"
+                />
+                <span class="kfd-preset-label">{{ item.label }}</span>
+              </button>
+            </div>
+          </section>
         </div>
         <div v-else class="kfd-empty">
           <span>{{

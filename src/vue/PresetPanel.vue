@@ -70,8 +70,13 @@ function onScroll(event) {
   if (!panel.value?.contains(event.target)) emit('close');
 }
 function focusFirst(last = false) {
-  const cards = panel.value?.querySelectorAll('.kfd-preset:enabled');
-  const target = last ? cards?.[cards.length - 1] : cards?.[0];
+  const cards = [...(panel.value?.querySelectorAll('.kfd-preset:enabled') ?? [])].filter(
+    (card) => card.getClientRects().length,
+  );
+  const groupToggles = panel.value?.querySelectorAll('.kfd-preset-group-toggle');
+  const target = last
+    ? (cards?.[cards.length - 1] ?? groupToggles?.[groupToggles.length - 1])
+    : (cards?.[0] ?? groupToggles?.[0]);
   (target ?? panel.value)?.focus({ preventScroll: true });
 }
 defineExpose({ focusFirst, getElement: () => panel.value });
