@@ -87,7 +87,14 @@ function sum(values) {
 }
 function defaultAlignment(environment, column) {
   if (environment === 'array' || environment === 'cases') return 'l';
-  if (environment === 'aligned' || environment === 'split') return column % 2 === 0 ? 'r' : 'l';
+  if (
+    environment === 'aligned' ||
+    environment === 'align' ||
+    environment === 'align*' ||
+    environment === 'split'
+  ) {
+    return column % 2 === 0 ? 'r' : 'l';
+  }
   return 'c';
 }
 function readGap(gap) {

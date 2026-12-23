@@ -31,4 +31,30 @@ export function registerAccents() {
       expression.updateBoxSize();
     },
   });
+  registerFormula({
+    command: 'overline',
+    operandCount: 1,
+    layout([operand], { kity, expression, addShape }) {
+      const width = Math.max(10, operand.getWidth());
+      addShape(new kity.Rect(width, 1.5, 0, 0).fill('black'));
+      operand.translate(0, 8);
+      expression.updateBoxSize();
+    },
+  });
+  registerFormula({
+    command: 'widehat',
+    operandCount: 1,
+    layout([operand], { kity, expression, addShape }) {
+      const width = Math.max(14, operand.getWidth());
+      const hat = new kity.Path();
+      hat
+        .getDrawer()
+        .moveTo(0, 9)
+        .lineTo(width / 2, 1)
+        .lineTo(width, 9);
+      addShape(hat.fill('none').stroke('black', 1.5));
+      operand.translate(0, 10);
+      expression.updateBoxSize();
+    },
+  });
 }

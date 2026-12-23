@@ -1,4 +1,6 @@
-const textCommands = new Set(['text', 'mbox', 'mathrm', 'ce']);
+import { convertMhchem, convertMhchemQuantity } from './chemistry.js';
+
+const textCommands = new Set(['text', 'mbox', 'mathrm']);
 const environments = new Set([
   'array',
   'cases',
@@ -7,7 +9,11 @@ const environments = new Set([
   'bmatrix',
   'vmatrix',
   'aligned',
+  'align',
+  'align*',
   'gathered',
+  'gather',
+  'gather*',
   'split',
 ]);
 const control = /\\([A-Za-z]+|[^])/y;
@@ -190,6 +196,46 @@ export function parseLatexSource(parser, source, hasSymbol) {
       const command = match[1];
       index = control.lastIndex;
 
+      if (command === 'ce' || command === 'pu') {
+        const open = nextNonSpace(source, index);
+        if (source[open] === '{') {
+          index = groupEnd(source, open);
+          const raw = source.slice(start, index);
+          const convert = command === 'ce' ? convertMhchem : convertMhchemQuantity;
+          const converted = convert(source.slice(open + 1, index - 1));
+          if (!converted.supported) {
+            unsupported.add('\\' + command);
+            latex += literal(raw);
+          } else {
+            latex += '\\' + command + '{' + converted.latex + '}';
+          }
+          continue;
+        }
+      }
+
+      if (command === 'xrightarrow') {
+        let open = nextNonSpace(source, index);
+        let below = '';
+        if (source[open] === '[') {
+          const close = groupEnd(source, open, ']');
+          below = source.slice(open + 1, close - 1);
+          open = nextNonSpace(source, close);
+        }
+        if (source[open] === '{') {
+          const close = groupEnd(source, open);
+          const above = source.slice(open + 1, close - 1);
+          index = close;
+          const next = nextNonSpace(source, index);
+          if (source[next] === '{') {
+            const lowerClose = groupEnd(source, next);
+            below = source.slice(next + 1, lowerClose - 1);
+            index = lowerClose;
+          }
+          latex += '\\xrightarrow{' + above + '}{' + below + '}';
+          continue;
+        }
+      }
+
       if (command === 'begin' || command === 'end') {
         const name = tokenAt(argument, source, index);
         if (!name) throw new SyntaxError('Expected a LaTeX environment name.');
@@ -239,7 +285,7 @@ export function parseLatexSource(parser, source, hasSymbol) {
         index = groupEnd(source, open);
         const body = source.slice(open + 1, index - 1);
         if (body.includes('\uf155')) throw new SyntaxError('A text command is edited as one unit.');
-        if (command === 'ce' || /\\[A-Za-z]/.test(body)) unsupported.add('\\' + command);
+        if (/\\[A-Za-z]/.test(body)) unsupported.add('\\' + command);
         latex += literal(source.slice(start, index), textContent(body));
       } else if (command === 'left' || command === 'right') {
         const open = nextNonSpace(source, index);

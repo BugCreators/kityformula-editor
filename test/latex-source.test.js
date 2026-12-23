@@ -4,9 +4,16 @@ import { parseLatexSource, serializeLatexSource } from '../src/parse/latex-sourc
 
 import { Parser } from 'kityformula-parser';
 import { installEnvironmentSyntax } from '../src/parse/environment.js';
+import { installFixedArityFormulaSyntax } from '../src/parse/formula-syntax.js';
 
 const parser = Parser.use('latex');
 installEnvironmentSyntax(parser);
+installFixedArityFormulaSyntax(parser, {
+  command: 'ce',
+  operandCount: 1,
+  name: 'ce',
+  serialize: (operands) => '\\ce' + operands[0],
+});
 parser.expand({
   parse: {
     placeholder: {
@@ -42,7 +49,9 @@ test('preserves text, unknown commands, and necessary control-word boundaries', 
   ]) {
     assert.equal(read(source).source, source);
   }
-  assert.deepEqual(read('\\ce{2H2 + O2 -> 2H2O}').unsupported, ['\\ce']);
+  const chemistry = read('\\ce{2H2 + O2 -> 2H2O}');
+  assert.deepEqual(chemistry.unsupported, []);
+  assert.match(JSON.stringify(chemistry.tree), /"name":"ce"/);
   assert.deepEqual(read('\\unknown {a}').unsupported, ['\\unknown']);
 });
 
