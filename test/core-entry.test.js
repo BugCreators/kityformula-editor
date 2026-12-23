@@ -21,7 +21,9 @@ test('core and Vue entries exclude the legacy UI and share one ESM engine', asyn
         },
         formats: ['es'],
       },
-      rolldownOptions: { external: ['kity', 'kityformula-render', 'kityformula-parser', 'vue'] },
+      rolldownOptions: {
+        external: ['kity', 'kity/formula', 'kityformula-render', 'kityformula-parser', 'vue'],
+      },
     },
   });
   const outputs = Array.isArray(result) ? result : [result];
@@ -45,6 +47,7 @@ test('core and Vue entries exclude the legacy UI and share one ESM engine', asyn
     ),
   );
   assert.ok([...visited].every((chunk) => !chunk.imports.includes('vue')));
+  assert.ok([...visited].some((chunk) => chunk.imports.includes('kity/formula')));
   visited.clear();
   visit(chunks.find((chunk) => chunk.isEntry && chunk.name === 'editor'));
   assert.ok([...visited].every((chunk) => !chunk.imports.includes('vue')));

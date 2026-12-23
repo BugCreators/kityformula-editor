@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
             cssFileName: mode === 'vue' ? 'kityformula-editor.vue' : 'kityformula-editor',
           },
           rolldownOptions: {
-            external: ['kity', 'kityformula-render', 'kityformula-parser', 'vue'],
+            external: ['kity', 'kity/formula', 'kityformula-render', 'kityformula-parser', 'vue'],
             output: (mode === 'library'
               ? [
                   {
@@ -71,6 +71,7 @@ export default defineConfig(({ mode }) => ({
                 : {}),
               globals: {
                 kity: 'Kity',
+                'kity/formula': 'KityFormula',
                 'kityformula-render': 'KityFormulaRender',
                 'kityformula-parser': 'KityFormulaParser',
                 vue: 'Vue',

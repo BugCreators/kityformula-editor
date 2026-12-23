@@ -75,7 +75,7 @@ export async function checkDialog(page, format) {
   await page.addStyleTag({ url: '/kityformula-editor.vue.css' });
   const panel = page.locator('.kfd');
   await page.waitForFunction(() => document.testDialog.component.value.getEditor()?.isReady());
-  assert.equal(await panel.locator('[data-category]').count(), 19);
+  assert.equal(await panel.locator('[data-category]').count(), 24);
   assert.equal(await panel.getByRole('searchbox').count(), 0);
   assert.equal(await page.getByRole('tooltip').count(), 0);
   assert.equal(await page.locator('.kfd-preset-panel').count(), 0);

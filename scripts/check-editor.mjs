@@ -23,7 +23,7 @@ const server = createServer(async (request, response) => {
         '<!doctype html><html><head><link rel="icon" href="data:,"><script type="importmap">' +
           JSON.stringify({
             imports: {
-              kity: '/vendor/kity/kity.esm.js',
+              'kity/formula': '/vendor/kity/kity.formula.esm.js',
               'kityformula-render': '/vendor/kityformula-render/kityformula-render.js',
               'kityformula-parser': '/vendor/kityformula-parser/kityformula-parser.js',
               vue: '/test-vue.js',
@@ -94,7 +94,7 @@ try {
       });
     } else {
       for (const file of [
-        'lib/kity.min.js',
+        'lib/kity.formula.min.js',
         'lib/kity-formula-render.all.min.js',
         'lib/kity-formula-parser.all.min.js',
         'kityformula-editor.' + format,
@@ -218,6 +218,29 @@ try {
     assert.equal(regressions.invalid, 'SyntaxError');
     assert.equal(regressions.afterInvalid, 'abc');
     assert.equal(regressions.legacy, 'legacy');
+    const formulaExtensions = await page.evaluate(() => {
+      const editor = document.testEditor;
+      const host = document.getElementById('core');
+      return [
+        '\\binom{n}{k}',
+        '\\prod_{i=1}^{n}i',
+        '\\boldsymbol{x}',
+        '\\ce{CH3CH2CH2Br + NaOH -> CH3CH2CH2OH + NaBr}',
+        '\\ce{A + B \\xrightarrow[\\Delta]{H2O} C}',
+        '\\ce{CH3COOH \\underset{\\lower{7mu}{\\Delta}}{\\overset{\\text{heat}}{\\longrightleftharpoons}} CH3COOCH3}',
+        '\\pu{6.022e23 mol^{-1}}',
+        '\\begin{align*}a&=b\\\\c&=d\\end{align*}',
+      ].map((source) => {
+        const result = editor.execute('inspect.latex', source);
+        editor.render(source);
+        return {
+          supported: result.supported,
+          shapes: host.querySelectorAll('svg path, svg rect, svg text').length,
+        };
+      });
+    });
+    assert.equal(formulaExtensions.length, 8);
+    assert.ok(formulaExtensions.every((result) => result.supported && result.shapes > 0));
     const toolbar = await page.evaluate(() => {
       const editor = document.testFactory.editor;
       const host = document.getElementById('legacy');
@@ -414,7 +437,7 @@ try {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(origin + '/fixture.html');
     for (const file of [
-      'lib/kity.min.js',
+      'lib/kity.formula.min.js',
       'lib/kity-formula-render.all.min.js',
       'lib/kity-formula-parser.all.min.js',
       'kityformula-editor.core.' + format,
@@ -475,23 +498,23 @@ try {
   await failure.close();
 
   const delayed = await browser.newPage();
-  let releaseFonts;
-  let firstFont;
-  const fontRequested = new Promise((resolve) => {
-    firstFont = resolve;
-  });
-  const fontGate = new Promise((resolve) => {
-    releaseFonts = resolve;
-  });
-  await delayed.route('**/*.woff', async (route) => {
-    firstFont();
-    await fontGate;
-    await route.continue();
-  });
   await delayed.goto(origin + '/fixture.html');
   await delayed.evaluate(async () => {
     const { createEditorCore } = await import('/kityformula-editor.core.js');
     document.testCore = { createEditorCore };
+    let resolveFontRequest;
+    document.testFontRequested = new Promise((resolve) => {
+      resolveFontRequest = resolve;
+    });
+    let releaseFonts;
+    document.testFontGate = new Promise((resolve) => {
+      releaseFonts = resolve;
+    });
+    document.testReleaseFonts = releaseFonts;
+    document.fonts.load = () => {
+      resolveFontRequest();
+      return document.testFontGate;
+    };
     const host = document.createElement('div');
     host.style.cssText = 'width:300px;height:200px';
     document.body.appendChild(host);
@@ -500,7 +523,12 @@ try {
     document.testReadyEvents = 0;
     editor.ready(() => document.testReadyEvents++);
   });
-  await fontRequested;
+  await Promise.race([
+    delayed.evaluate(() => document.testFontRequested),
+    delayed.waitForTimeout(5000).then(() => {
+      throw new Error('Timed out waiting for document.fonts.load.');
+    }),
+  ]);
   const cancelled = await delayed.evaluate(async () => {
     document.testEditor.destroy();
     try {
@@ -510,7 +538,7 @@ try {
     }
   });
   assert.equal(cancelled, 'AbortError');
-  releaseFonts();
+  await delayed.evaluate(() => document.testReleaseFonts());
   const afterCancellation = await delayed.evaluate(async () => {
     const host = document.testEditor.getContainer();
     const next = document.testCore.createEditorCore(host, { value: 'next' });

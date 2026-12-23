@@ -12,7 +12,7 @@ async function mountFixture(page, origin, format = 'esm') {
   } else {
     for (const file of [
       'test-vue.global.js',
-      'lib/kity.min.js',
+      'lib/kity.formula.min.js',
       'lib/kity-formula-render.all.min.js',
       'lib/kity-formula-parser.all.min.js',
       'kityformula-editor.vue.' + format,

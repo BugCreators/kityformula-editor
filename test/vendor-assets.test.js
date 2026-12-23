@@ -5,12 +5,18 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { build, createServer } from 'vite';
-import vendorAssetPlugin from '../scripts/vendor-assets.mjs';
+import vendorAssetPlugin, { vendorAssets } from '../scripts/vendor-assets.mjs';
+
+const renderChunk = vendorAssets.find((asset) => /^lib\/canvg-.+\.js$/.test(asset.fileName));
+assert.ok(renderChunk, 'the lazy renderer chunk is included in vendor assets');
 
 const expectedAssets = [
-  ['lib/kity.min.js', 'kity/kity.min.js'],
+  ['lib/kity.formula.min.js', 'kity/kity.formula.min.js'],
+  ['lib/kity.formula.esm.js', 'kity/kity.formula.esm.js'],
+  ['lib/kity-formula-render.all.js', 'kityformula-render/kity-formula-render.all.js'],
   ['lib/kity-formula-render.all.min.js', 'kityformula-render/kity-formula-render.all.min.js'],
   ['lib/kity-formula-parser.all.min.js', 'kityformula-parser/kity-formula-parser.all.min.js'],
+  [renderChunk.fileName, renderChunk.source],
   ...['MAIN', 'CAL', 'FRAK', 'BB', 'ROMAN'].map((font) => [
     'resource/KF_AMS_' + font + '.woff',
     'kityformula-render/resource/KF_AMS_' + font + '.woff',
@@ -41,7 +47,9 @@ test('serves vendor scripts and fonts under root and nested development bases', 
           );
           assert.deepEqual(
             Buffer.from(await response.arrayBuffer()),
-            await readFile(new URL('../vendor/' + source, import.meta.url)),
+            await readFile(
+              typeof source === 'string' ? new URL('../vendor/' + source, import.meta.url) : source,
+            ),
             fileName,
           );
         }
@@ -49,6 +57,11 @@ test('serves vendor scripts and fonts under root and nested development bases', 
           (await fetch(origin + base + 'lib/kitygraph.all.min.js')).status,
           404,
           'the old alias is no longer published',
+        );
+        assert.equal(
+          (await fetch(origin + base + 'lib/kity.min.js')).status,
+          404,
+          'the full Kity bundle is no longer published',
         );
       } finally {
         await server.close();
@@ -77,7 +90,9 @@ test('emits vendor scripts and all runtime fonts without public copies', async (
     for (const [fileName, source] of expectedAssets) {
       assert.deepEqual(
         Buffer.from(assets.find((file) => file.fileName === fileName).source),
-        await readFile(new URL('../vendor/' + source, import.meta.url)),
+        await readFile(
+          typeof source === 'string' ? new URL('../vendor/' + source, import.meta.url) : source,
+        ),
         fileName,
       );
     }

@@ -50,13 +50,13 @@ npm run preview
 node scripts/sync-editor-assets.mjs /path/to/site/static/kity
 ```
 
-以下示例假设该目录可通过 `/static/kity/` 访问。按 Kity、渲染器、解析器、编辑器的顺序加载脚本：
+以下示例假设该目录可通过 `/static/kity/` 访问。按公式专用 Kity、渲染器、解析器、编辑器的顺序加载脚本：
 
 ```html
 <link rel="stylesheet" href="/static/kity/kityformula-editor.css" />
 <div id="editor" style="width: 100%; height: 320px"></div>
 
-<script src="/static/kity/lib/kity.min.js"></script>
+<script src="/static/kity/lib/kity.formula.min.js"></script>
 <script src="/static/kity/lib/kity-formula-render.all.min.js"></script>
 <script src="/static/kity/lib/kity-formula-parser.all.min.js"></script>
 <script src="/static/kity/kityformula-editor.all.min.js"></script>
@@ -72,6 +72,8 @@ node scripts/sync-editor-assets.mjs /path/to/site/static/kity
 </script>
 ```
 
+公式专用脚本通过全局对象 `KityFormula` 提供图形能力。编辑器和渲染器须共享同一个 `KityFormula` 实例，依赖脚本只加载一次。
+
 `EditorFactory.create()` 返回工厂包装对象：`factory.editor` 为编辑器实例，`factory.whenReady` 在初始化完成时返回该实例；也可使用 `factory.ready(callback)`。
 
 ### ESM
@@ -81,6 +83,8 @@ node scripts/sync-editor-assets.mjs /path/to/site/static/kity
 ```sh
 npm install /path/to/kityformula-editor /path/to/kityformula-editor/vendor/kity /path/to/kityformula-editor/vendor/kityformula-render /path/to/kityformula-editor/vendor/kityformula-parser
 ```
+
+编辑器和渲染器均依赖 `kity/formula`。所安装的 Kity 包须提供 `./formula` 导出，并确保宿主构建将所有 `kity/formula` 引用解析到同一个模块实例。仓库附带的 `vendor/kity` 已包含该入口。
 
 在 Vite 等支持包名解析的构建工具中导入：
 
@@ -447,7 +451,7 @@ editor.render('\\vec{x}');
 
 IIFE 完整产物提供 `KityFormulaEditor.EditorFactory` 和 `KityFormulaEditor.createEditorCore`；核心产物提供 `KityFormulaEditorCore.createEditorCore`。同一页面同时使用两种界面时，从同一个完整 IIFE 产物获取接口，以共享核心与扩展注册表。
 
-三种库格式均将 Kity、渲染器和解析器作为外部依赖。ESM 由宿主构建工具解析依赖，IIFE 使用按顺序加载的依赖脚本。
+三种库格式均将公式专用 Kity、渲染器和解析器作为外部依赖。ESM 由宿主构建工具解析 `kity/formula`，IIFE 通过按顺序加载的 `kity.formula.min.js` 使用全局对象 `KityFormula`。编辑器、渲染器及自定义扩展须共享同一个公式专用 Kity 实例。
 
 Vue 入口额外将 Vue 作为外部依赖。其 IIFE 产物需要提前加载 Vue 3 全局运行时以及上述三个依赖脚本，通过 `KityFormulaEditorVue.KityFormulaEditor` 获取基础组件、`KityFormulaEditorVue.FormulaWorkspace` 获取完整工作台、`KityFormulaEditorVue.registerFormula` 注册公式；完整工作台还需加载 `kityformula-editor.vue.css`。Vue 运行时由宿主提供，组件无需宿主加载模板编译器。
 
@@ -493,7 +497,7 @@ Vue 入口额外将 Vue 作为外部依赖。其 IIFE 产物需要提前加载 V
 
 三个库的本地产物位于 `vendor/kity/`、`vendor/kityformula-render/` 和 `vendor/kityformula-parser/`，开发与构建均使用这些包。升级时：
 
-1. 替换对应包内的 ESM、压缩脚本和包信息，保留实际产物名称。
+1. 替换对应包内的 ESM、压缩脚本和包信息，保留实际产物名称。Kity 需包含 `kity.formula.esm.js`、`kity.formula.min.js` 和 `./formula` 导出。
 2. 升级渲染器时，同时更新 `vendor/kityformula-render/resource/` 字体。
 3. 执行 `npm install` 更新本地包与锁文件，再运行检查、构建和浏览器回归。
 
